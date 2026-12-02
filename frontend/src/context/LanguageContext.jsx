@@ -766,7 +766,309 @@ const PHRASE_DICTIONARY = {
     'Generate Legal Grievance': 'कायदेशीर तक्रार अर्ज तयार करा',
     'Submit Grievance': 'तक्रार सादर करा',
     'Submitting...': 'तक्रार नोंदवत आहे...',
-    'Success! Your civic grievance has been submitted.': 'यशस्वी! तुमची नागरी तक्रार नोंदवली गेली आहे.'
+    'Success! Your civic grievance has been submitted.': 'यशस्वी! तुमची नागरी तक्रार नोंदवली गेली आहे.',
+
+    // Admin Console: Sidebar, Header & Loading
+    'Loading Administration Console...': 'प्रशासन नियंत्रण कक्ष लोड होत आहे...',
+    'Admin System': 'प्रशासन प्रणाली',
+    'v2.4 Live': 'v2.4 थेट',
+    'Dashboard': 'डॅशबोर्ड',
+    'Complaints': 'तक्रारी',
+    'Departments': 'विभाग',
+    'Field Workers': 'क्षेत्रीय कर्मचारी',
+    'Flagged Queue': 'फ्लॅग केलेली रांग',
+    'Map Clustering': 'नकाशा क्लस्टरिंग',
+    'Access & Roles': 'प्रवेश व भूमिका',
+    'Audit Activity': 'ऑडिट उपक्रम',
+    'SLA Warning': 'SLA चेतावणी',
+    'Ticket unresolved over 48 hours': 'तक्रार ४८ तासांपेक्षा जास्त काळ प्रलंबित आहे',
+    'Resolution Rate': 'निवारण दर',
+
+    // Admin Console: Analytics Dashboard Tab
+    'Analytics Overview': 'विश्लेषण आढावा',
+    'Live operational telemetry, status distribution, and priority metrics': 'थेट कार्यप्रणाली माहिती, स्थिती वितरण आणि प्राधान्य मापन',
+    'Export CSV': 'CSV निर्यात करा',
+    'Export current view to CSV': 'सध्याचे दृश्य CSV मध्ये निर्यात करा',
+    'Refresh': 'रीफ्रेश करा',
+    'Manage Issues': 'समस्या व्यवस्थापित करा',
+    'Total Issues': 'एकूण समस्या',
+    'All logged reports': 'सर्व नोंदवलेल्या तक्रारी',
+    'Pending': 'प्रलंबित',
+    'Awaiting review': 'तपासणी प्रलंबित',
+    'Active mitigation': 'सक्रिय कार्यवाही',
+    'Completed tickets': 'पूर्ण झालेल्या तक्रारी',
+    'Flagged': 'फ्लॅग केलेले',
+    'AI anomalies': 'एआय विसंगती',
+    'Action needed': 'कारवाई आवश्यक',
+    'Clean': 'स्वच्छ',
+    'Spam / Rejected': 'स्पॅम / नाकारलेले',
+    'Filtered complaints': 'फिल्टर केलेल्या तक्रारी',
+    'None': 'काहीही नाही',
+    'Complaints by Status': 'स्थितीनुसार तक्रारी',
+    'Operational lifecycle breakdown': 'कार्यप्रणाली टप्प्यांनुसार विभागणी',
+    'Priority Distribution': 'प्राधान्य वितरण',
+    'Triage breakdown by urgency': 'तातडीनुसार वर्गीकरण',
+
+    // Admin Console: Complaints Moderation Tab & Table
+    'Complaint Moderation Center': 'तक्रार नियंत्रण केंद्र',
+    'Review incoming citizen reports, adjust resolution states, dispatch notifications, and bulk triage': 'नागरिकांच्या तक्रारी तपासा, निवारण स्थिती बदला, सूचना पाठवा आणि एकत्रित व्यवस्थापन करा',
+    'Search ID, Category, User, or Department...': 'आयडी, प्रकार, वापरकर्ता किंवा विभाग शोधा...',
+    'Dept:': 'विभाग:',
+    'All Departments': 'सर्व विभाग',
+    'Report Details': 'तक्रारीचा तपशील',
+    'AI Validation': 'एआय पडताळणी',
+    'Status': 'स्थिती',
+    'Actions': 'कारवाई',
+    'No complaints match your criteria': 'तुमच्या निकषांशी जुळणाऱ्या तक्रारी आढळल्या नाहीत',
+    'Try adjusting your search query or status filter.': 'कृपया शोध शब्द किंवा स्थिती फिल्टर बदलून पहा.',
+    'Civic Issue': 'नागरी समस्या',
+    'FLAGGED': 'फ्लॅग केलेले',
+    'Anonymous': 'निनावी',
+    'Copy ID': 'आयडी कॉपी करा',
+    'Approved manually': 'मॅन्युअली मंजूर',
+    'Rejected manually': 'मॅन्युअली नाकारले',
+    'Verified': 'सत्यापित',
+    'Suspicious': 'संशयास्पद',
+    'Spam': 'स्पॅम',
+    'Assigned': 'नियुक्त केले',
+    'Approve manually': 'मॅन्युअली मंजूर करा',
+    'Reject manually': 'मॅन्युअली नाकारा',
+    'Assign Worker & Dispatch SMS': 'कर्मचारी नेमा व ईमेल पाठवा',
+    'Assign Worker & Dispatch Email': 'कर्मचारी नेमा व ईमेल पाठवा',
+    'Flagged in Queue (Click to edit or unflag)': 'रांगेत फ्लॅग केलेले (संपादित किंवा अनफ्लॅग करण्यासाठी क्लिक करा)',
+    'Flag Complaint (Move to Flagged Queue)': 'तक्रार फ्लॅग करा (फ्लॅग रांगेत पाठवा)',
+    'Send Resolution Email': 'निवारण ईमेल पाठवा',
+    'View Formal Letter': 'अधिकृत पत्र पहा',
+    'Download PDF Docket': 'PDF दस्तऐवज डाउनलोड करा',
+    'Delete Complaint': 'तक्रार हटवा',
+    'Set In Progress': 'प्रगतीपथावर ठेवा',
+    'Set Resolved': 'निवारण झाले चिन्हांकित करा',
+    'Export Selected': 'निवडलेले निर्यात करा',
+    'Deselect All': 'सर्व निवड रद्द करा',
+
+    // Admin Console: Departments Tab & Department Names
+    'Department Workload & SLA Allocation': 'विभागीय कार्यभार व SLA वाटप',
+    'Cross-department civic agency ticket distribution and resolution efficiency': 'विविध नागरी विभागांमधील तक्रारींचे वितरण आणि निवारण कार्यक्षमता',
+    'Export Department Report': 'विभाग अहवाल निर्यात करा',
+    'Municipal Branch': 'महापालिका शाखा',
+    'Resolution Efficiency': 'निवारण कार्यक्षमता',
+    'Road & Infrastructure Department': 'रस्ते व पायाभूत सुविधा विभाग',
+    'Sanitation Department': 'स्वच्छता विभाग',
+    'Electricity Department': 'विद्युत विभाग',
+    'Water & Sewage Department': 'पाणी व सांडपाणी विभाग',
+    'Parks & Environment Department': 'उद्याने व पर्यावरण विभाग',
+    'Pollution Control Department': 'प्रदूषण नियंत्रण विभाग',
+    'Traffic & Transport Department': 'वाहतूक व परिवहन विभाग',
+    'General Municipal Department': 'सामान्य महापालिका विभाग',
+    'Road & Infrastructure': 'रस्ते व पायाभूत सुविधा',
+    'Sanitation': 'स्वच्छता',
+    'Electricity': 'विद्युत',
+    'Water & Sewage': 'पाणी व सांडपाणी',
+    'Parks & Environment': 'उद्याने व पर्यावरण',
+    'Pollution Control': 'प्रदूषण नियंत्रण',
+    'Traffic & Transport': 'वाहतूक व परिवहन',
+    'General Municipal': 'सामान्य महापालिका',
+    'Solid Waste Management': 'घनकचरा व्यवस्थापन',
+    'Street Lighting & Electrical': 'पथदिवे व विद्युत',
+    'Parks & Public Amenities': 'उद्याने व सार्वजनिक सुविधा',
+
+    // Admin Console: Field Workers & Modals
+    'Field Force & Email Dispatch': 'क्षेत्रीय कर्मचारी व ईमेल पाठवणे',
+    'Register municipal field staff and assign complaints with instant email notifications via Nodemailer.': 'महापालिकेच्या क्षेत्रीय कर्मचाऱ्यांची नोंदणी करा आणि Nodemailer द्वारे त्वरित ईमेल सूचनेसह तक्रारी सोपवा.',
+    'Add New Worker': 'नवीन कर्मचारी जोडा',
+    'Total Staff': 'एकूण कर्मचारी',
+    'Active on Duty': 'कर्तव्यावर सक्रिय',
+    'Assigned Tasks': 'नेमलेली कामे',
+    'Busy / On Task': 'व्यस्त / कामावर',
+    'Search by worker name, email, phone, city...': 'कर्मचाऱ्याचे नाव, ईमेल, फोन किंवा शहरावरून शोधा...',
+    'Worker Name': 'कर्मचाऱ्याचे नाव',
+    'Contact & Email Dispatch': 'संपर्क व ईमेल पाठवणे',
+    'Age & City': 'वय व शहर',
+    'Active Tasks': 'सक्रिय कामे',
+    'Loading field workers...': 'क्षेत्रीय कर्मचारी लोड होत आहेत...',
+    'No field workers found': 'कोणतेही क्षेत्रीय कर्मचारी आढळले नाहीत',
+    'Register municipal field staff to enable email-based task dispatch.': 'ईमेलद्वारे काम सोपवण्यासाठी क्षेत्रीय कर्मचाऱ्यांची नोंदणी करा.',
+    'No phone provided': 'फोन क्रमांक दिलेला नाही',
+    'No email added': 'ईमेल जोडलेला नाही',
+    'Busy': 'व्यस्त',
+    'On-Leave': 'रजेवर',
+    'Remove Worker': 'कर्मचारी काढा',
+    'Register Field Worker': 'क्षेत्रीय कर्मचारी नोंदवा',
+    'Add an on-ground technician to receive task assignments via Email.': 'ईमेलद्वारे कामाची माहिती मिळवण्यासाठी क्षेत्रीय तंत्रज्ञ जोडा.',
+    'Full Name': 'पूर्ण नाव',
+    'e.g. Ramesh Patil': 'उदा. रमेश पाटील',
+    'Phone Number': 'फोन क्रमांक',
+    '(Optional)': '(ऐच्छिक)',
+    '9876543210 (optional)': '९८७६५४३२१० (ऐच्छिक)',
+    'Email Address (For Assignment Alerts)': 'ईमेल पत्ता (कामाच्या सूचनांसाठी)',
+    'worker@example.com': 'worker@example.com',
+    'Task assignment notifications will be emailed automatically via Nodemailer.': 'काम नेमल्याच्या सूचना Nodemailer द्वारे आपोआप ईमेल केल्या जातील.',
+    'Age': 'वय',
+    'City / Jurisdiction': 'शहर / कार्यक्षेत्र',
+    'e.g. Pune, Mumbai, Delhi': 'उदा. पुणे, मुंबई, कोल्हापूर',
+    'Saving...': 'जतन करत आहे...',
+    'Register Worker': 'कर्मचारी नोंदवा',
+    'Assign on-ground worker and send automatic task details via Nodemailer.': 'क्षेत्रीय कर्मचारी नेमा आणि Nodemailer द्वारे कामाचा तपशील आपोआप पाठवा.',
+    'Severity:': 'तीव्रता:',
+    'Status:': 'स्थिती:',
+    'No workers registered yet. Please add a worker from the "Field Workers" tab first.': 'अद्याप कोणतेही कर्मचारी नोंदवलेले नाहीत. कृपया आधी "क्षेत्रीय कर्मचारी" टॅबमधून कर्मचारी जोडा.',
+    'Select Field Worker': 'क्षेत्रीय कर्मचारी निवडा',
+    '-- Choose Worker to Assign --': '-- नेमण्यासाठी कर्मचारी निवडा --',
+    'Worker Email (Nodemailer Recipient)': 'कर्मचाऱ्याचा ईमेल (प्राप्तकर्ता)',
+    'Enter worker email...': 'कर्मचाऱ्याचा ईमेल प्रविष्ट करा...',
+    'Live Email Dispatch Preview': 'थेट ईमेल पाठवण्याचे पूर्वावलोकन',
+    'Nodemailer': 'Nodemailer',
+    'Includes: Google Maps link + Evidence photo': 'समाविष्ट: Google Maps लिंक + पुराव्याचा फोटो',
+    'Email will be sent to': 'ईमेल येथे पाठवला जाईल:',
+    'enter worker email above': 'वर कर्मचाऱ्याचा ईमेल लिहा',
+    'Select a worker above to dispatch assignment email': 'ईमेल पाठवण्यासाठी वरीलपैकी कर्मचारी निवडा',
+    'Open in WhatsApp': 'WhatsApp मध्ये उघडा',
+    'Sending Email...': 'ईमेल पाठवत आहे...',
+    'Confirm & Email 📧': 'निश्चित करा व ईमेल पाठवा 📧',
+
+    // Admin Console: Flagged Queue Tab
+    'AI Flagged & Anomaly Moderation': 'एआय फ्लॅग व विसंगती नियंत्रण',
+    'Reports with detected duplicates, distance anomalies, or low confidence scores': 'दुहेरी तक्रारी, अंतर विसंगती किंवा कमी अचूकता असलेल्या तक्रारी',
+    'Queue Clear': 'रांग रिकामी आहे',
+    'No flagged complaints currently pending administrative review.': 'सध्या प्रशासकीय तपासणीसाठी कोणतीही फ्लॅग केलेली तक्रार प्रलंबित नाही.',
+    '⚠️ Anomaly Reason': '⚠️ विसंगतीचे कारण',
+    'Flagged by automated heuristic detection': 'स्वयंचलित तपासणी प्रणालीद्वारे फ्लॅग केलेले',
+    'Image Authenticity': 'फोटो सत्यता',
+    '❌ Flagged': '❌ फ्लॅग केलेले',
+    '✅ Verified': '✅ सत्यापित',
+    'Location Radius': 'स्थान मर्यादा',
+    '✅ In Bounds': '✅ मर्यादेत',
+    'Category Match': 'प्रकार जुळणी',
+    '❌ Mismatch': '❌ जुळत नाही',
+    '✅ Consistent': '✅ सुसंगत',
+    'No email provided': 'ईमेल दिलेला नाही',
+    'Accept Issue': 'तक्रार स्वीकारा',
+    'Reject': 'नाकारा',
+    'Mark Spam': 'स्पॅम चिन्हांकित करा',
+
+    // Admin Console: Map Clustering Tab
+    'Geographic Map Validation': 'भौगोलिक नकाशा पडताळणी',
+    'Interactive geospatial pin cluster for localized incident resolution': 'स्थानिक समस्या निवारणासाठी परस्परसंवादी भू-स्थानिक नकाशा',
+    '⚠️ High Priority Only': '⚠️ फक्त तात्काळ प्राधान्य',
+    'Show All Priorities': 'सर्व प्राधान्ये दाखवा',
+    'Map preview unavailable.': 'नकाशा पूर्वावलोकन उपलब्ध नाही.',
+    'No street details': 'रस्त्याचा तपशील नाही',
+    'Inspect Details →': 'तपशील पहा →',
+
+    // Admin Console: Access & Roles Tab
+    'User Access & Citizen Credibility': 'वापरकर्ता प्रवेश व नागरिक विश्वासार्हता',
+    'Manage administrative privileges, review elevation requests, and manage citizen reliability ratings': 'प्रशासकीय अधिकार व्यवस्थापित करा, विनंत्या तपासा आणि नागरिक गुणांकन सांभाळा',
+    'Search citizens & admins...': 'नागरिक व प्रशासक शोधा...',
+    'Approve Admin Access': 'प्रशासक प्रवेश मंजूर करा',
+    'Reject Request': 'विनंती नाकारा',
+    'User Details': 'वापरकर्ता तपशील',
+    'Role': 'भूमिका',
+    'Citizen Credibility': 'नागरिक विश्वासार्हता',
+    'Loading user registry...': 'वापरकर्ता नोंदणी लोड होत आहे...',
+    'No users found matching query.': 'शोधाशी जुळणारे वापरकर्ते आढळले नाहीत.',
+    'Anonymous User': 'निनावी वापरकर्ता',
+    'Administrator': 'प्रशासक',
+    'Citizen': 'नागरिक',
+    'Trusted Citizen ⭐': 'विश्वासू नागरिक ⭐',
+    'Under Review ⚠️': 'तपासणीखाली ⚠️',
+    'Demote': 'पदावनत करा',
+    'Make Admin': 'प्रशासक बनवा',
+    'Boost reputation score': 'विश्वासार्हता गुण वाढवा',
+    '+10 Rep': '+१० गुण',
+
+    // Admin Console: Audit Log Tab
+    'Incident Audit Log & System Activity': 'तक्रार ऑडिट लॉग व प्रणाली उपक्रम',
+    'Real-time chronological audit trail of complaint lifecycle transitions and administrative actions': 'तक्रार स्थिती बदल आणि प्रशासकीय कारवायांची कालक्रमानुसार थेट नोंद',
+    'Search activity...': 'उपक्रम शोधा...',
+    'All Activity': 'सर्व उपक्रम',
+    'Resolutions': 'निवारण नोंदी',
+    'Status Updates': 'स्थिती अद्यतने',
+    'AI Flags': 'एआय फ्लॅग्स',
+    'Evidence Uploads': 'पुरावा अपलोड्स',
+    'No activity entries match your filter': 'तुमच्या फिल्टरशी जुळणाऱ्या नोंदी आढळल्या नाहीत',
+    'Status lifecycle step logged': 'स्थिती टप्पा नोंदवला गेला',
+    'System Operator': 'प्रणाली चालक',
+    'Anomaly detected during verification check': 'पडताळणी दरम्यान विसंगती आढळली',
+    'AI Guard System': 'एआय सुरक्षा प्रणाली',
+    'Ground resolution verified and uploaded to permanent registry': 'प्रत्यक्ष दुरुस्ती सत्यापित करून कायमस्वरूपी नोंदवली गेली',
+    'Field Authority Officer': 'क्षेत्रीय अधिकारी',
+    'Actor:': 'कर्ता:',
+    'Recent': 'अलीकडील',
+    'Inspect': 'तपासा',
+
+    // Admin Console: Multipurpose Action Modal
+    'Mark Issue as Resolved': 'समस्या निवारण झाले चिन्हांकित करा',
+    'Override Verification Status': 'पडताळणी स्थिती बदला',
+    'Add Timeline Remark': 'टाइमलाइन टिप्पणी जोडा',
+    'Official Complaint Letter': 'अधिकृत तक्रार पत्र',
+    'Manage Flagged Complaint': 'फ्लॅग केलेली तक्रार व्यवस्थापित करा',
+    'Flag Complaint to Queue': 'तक्रार फ्लॅग रांगेत पाठवा',
+    'Attach an optional photo showing the completed civic repair or resolution as proof.': 'दुरुस्ती पूर्ण झाल्याचा पुरावा म्हणून ऐच्छिक फोटो जोडा.',
+    'Evidence Attached': 'पुरावा जोडला आहे',
+    'Click to upload resolved image': 'पूर्ण कामाचा फोटो अपलोड करण्यासाठी क्लिक करा',
+    'JPG, PNG up to 10MB': 'JPG, PNG १०MB पर्यंत',
+    'Snap Photo with Camera': 'कॅमेऱ्याने फोटो काढा',
+    'Provide an optional administrative reason for setting verification status to': 'पडताळणी स्थिती खालीलप्रमाणे सेट करण्यासाठी ऐच्छिक प्रशासकीय कारण द्या:',
+    'Enter reason for verification override...': 'पडताळणी बदलाचे कारण प्रविष्ट करा...',
+    'This remark will appear in the complaint tracking timeline for citizens and officials.': 'ही टिप्पणी नागरिक आणि अधिकाऱ्यांना तक्रार टाइमलाइनमध्ये दिसेल.',
+    'Enter timeline update or remark...': 'टाइमलाइन अद्यतन किंवा टिप्पणी लिहा...',
+    'Flagging': 'फ्लॅग करणे:',
+    'this complaint': 'ही तक्रार',
+    'moves it to the': 'ला पुढील रांगेत हलवते:',
+    'for moderation and anomaly review.': 'तपासणी आणि विसंगती पुनरावलोकनासाठी.',
+    'Enter flag reason (optional, e.g., Suspected duplicate, unclear photo, wrong location)...': 'फ्लॅग कारण लिहा (ऐच्छिक, उदा. दुहेरी तक्रार, अस्पष्ट फोटो, चुकीचे स्थान)...',
+    'No official letter was generated for this issue.': 'या समस्येसाठी कोणतेही अधिकृत पत्र तयार केलेले नाही.',
+    'Unflag': 'अनफ्लॅग करा',
+    'Uploading...': 'अपलोड होत आहे...',
+    'Update Flag': 'फ्लॅग अद्यतनित करा',
+    'Flag Complaint': 'तक्रार फ्लॅग करा',
+    'Confirm': 'निश्चित करा',
+    'Cancel': 'रद्द करा',
+    'Close': 'बंद करा',
+
+    // Admin Console: Notifications & Confirmations
+    'Complaints updated': 'तक्रारी अद्यतनित झाल्या',
+    'Failed to load complaints': 'तक्रारी लोड करण्यात अयशस्वी',
+    'Please fill all required worker details (name, email, age, city)': 'कृपया कर्मचाऱ्याचा सर्व आवश्यक तपशील भरा (नाव, ईमेल, वय, शहर)',
+    'Failed to register worker': 'कर्मचारी नोंदवण्यात अयशस्वी',
+    'Worker removed successfully': 'कर्मचारी यशस्वीरित्या काढला',
+    'Failed to remove worker': 'कर्मचारी काढण्यात अयशस्वी',
+    'Failed to update status': 'स्थिती अद्यतनित करण्यात अयशस्वी',
+    'Please select a worker to assign': 'कृपया नेमण्यासाठी कर्मचारी निवडा',
+    "Please enter the worker's email address for Nodemailer dispatch": 'कृपया Nodemailer द्वारे पाठवण्यासाठी कर्मचाऱ्याचा ईमेल प्रविष्ट करा',
+    'Failed to assign worker': 'कर्मचारी नेमण्यात अयशस्वी',
+    'Uploading evidence image...': 'पुराव्याचा फोटो अपलोड होत आहे...',
+    'Image uploaded!': 'फोटो अपलोड झाला!',
+    'Image upload failed. Resolving without image.': 'फोटो अपलोड अयशस्वी. फोटोशिवाय निवारण नोंदवत आहे.',
+    'Issue marked as Resolved ✅': 'समस्या निवारण झाले असे चिन्हांकित ✅',
+    'Verification updated': 'पडताळणी अद्यतनित झाली',
+    'Remark added to timeline!': 'टिप्पणी टाइमलाइनमध्ये जोडली!',
+    'Complaint moved to Flagged Queue 🚩': 'तक्रार फ्लॅग रांगेत हलवली 🚩',
+    'Failed to process modal action': 'कृती पूर्ण करण्यात अयशस्वी',
+    'Complaint removed from Flagged Queue': 'तक्रार फ्लॅग रांगेतून काढली',
+    'Failed to unflag complaint': 'अनफ्लॅग करण्यात अयशस्वी',
+    'Delete this complaint? This cannot be undone.': 'ही तक्रार हटवायची का? ही कृती पूर्ववत करता येणार नाही.',
+    'Complaint deleted successfully': 'तक्रार यशस्वीरित्या हटवली',
+    'Failed to delete complaint': 'तक्रार हटवण्यात अयशस्वी',
+    'Complaint marked as spam ⚠️': 'तक्रार स्पॅम म्हणून चिन्हांकित ⚠️',
+    'Failed to mark as spam': 'स्पॅम चिन्हांकित करण्यात अयशस्वी',
+    'Complaint verified ✅': 'तक्रार सत्यापित झाली ✅',
+    'Failed to verify complaint': 'तक्रार सत्यापित करण्यात अयशस्वी',
+    'Complaint rejected': 'तक्रार नाकारली',
+    'Failed to reject complaint': 'तक्रार नाकारण्यात अयशस्वी',
+    'Sending email...': 'ईमेल पाठवत आहे...',
+    'Failed to send email': 'ईमेल पाठवण्यात अयशस्वी',
+    'Generating PDF...': 'PDF तयार होत आहे...',
+    'PDF Downloaded!': 'PDF डाउनलोड झाले!',
+    'Failed to generate PDF': 'PDF तयार करण्यात अयशस्वी',
+    'Failed to update some complaints': 'काही तक्रारी अद्यतनित करण्यात अयशस्वी',
+    'No complaints to export': 'निर्यात करण्यासाठी तक्रारी नाहीत',
+    'You cannot demote yourself.': 'तुम्ही स्वतःला पदावनत करू शकत नाही.',
+    'Failed': 'अयशस्वी',
+    'Failed to adjust reputation': 'विश्वासार्हता गुण बदलण्यात अयशस्वी',
+    'No phone number registered for this worker': 'या कर्मचाऱ्याचा फोन क्रमांक नोंदवलेला नाही',
+    'No user email is associated with this complaint. Please enter an email address to send the resolution to:': 'या तक्रारीशी कोणताही ईमेल जोडलेला नाही. निवारण पाठवण्यासाठी ईमेल प्रविष्ट करा:',
+    "Mark this complaint as SPAM? This will penalize the user's reputation.": 'ही तक्रार स्पॅम म्हणून चिन्हांकित करायची का? यामुळे वापरकर्त्याचे गुण कमी होतील.'
   },
 
   hi: {
@@ -954,7 +1256,309 @@ const PHRASE_DICTIONARY = {
     'Generate Legal Grievance': 'कानूनी शिकायत पत्र तैयार करें',
     'Submit Grievance': 'शिकायत दर्ज करें',
     'Submitting...': 'शिकायत दर्ज की जा रही है...',
-    'Success! Your civic grievance has been submitted.': 'सफल! आपकी नागरिक शिकायत दर्ज कर ली गई है।'
+    'Success! Your civic grievance has been submitted.': 'सफल! आपकी नागरिक शिकायत दर्ज कर ली गई है।',
+
+    // Admin Console: Sidebar, Header & Loading
+    'Loading Administration Console...': 'प्रशासन कंसोल लोड हो रहा है...',
+    'Admin System': 'प्रशासन प्रणाली',
+    'v2.4 Live': 'v2.4 लाइव',
+    'Dashboard': 'डैशबोर्ड',
+    'Complaints': 'शिकायतें',
+    'Departments': 'विभाग',
+    'Field Workers': 'फील्ड कर्मचारी',
+    'Flagged Queue': 'फ्लैग की गई कतार',
+    'Map Clustering': 'मानचित्र क्लस्टरिंग',
+    'Access & Roles': 'पहुंच और भूमिकाएं',
+    'Audit Activity': 'ऑडिट गतिविधि',
+    'SLA Warning': 'SLA चेतावनी',
+    'Ticket unresolved over 48 hours': 'शिकायत ४८ घंटे से अधिक समय से लंबित है',
+    'Resolution Rate': 'समाधान दर',
+
+    // Admin Console: Analytics Dashboard Tab
+    'Analytics Overview': 'विश्लेषण सारांश',
+    'Live operational telemetry, status distribution, and priority metrics': 'लाइव संचालन डेटा, स्थिति वितरण और प्राथमिकता आंकड़े',
+    'Export CSV': 'CSV निर्यात करें',
+    'Export current view to CSV': 'वर्तमान दृश्य CSV में निर्यात करें',
+    'Refresh': 'रीफ्रेश करें',
+    'Manage Issues': 'समस्याएं प्रबंधित करें',
+    'Total Issues': 'कुल समस्याएं',
+    'All logged reports': 'सभी दर्ज शिकायतें',
+    'Pending': 'लंबित',
+    'Awaiting review': 'समीक्षा लंबित',
+    'Active mitigation': 'सक्रिय समाधान',
+    'Completed tickets': 'हल की गई शिकायतें',
+    'Flagged': 'फ्लैग की गई',
+    'AI anomalies': 'एआई विसंगतियां',
+    'Action needed': 'कार्रवाई आवश्यक',
+    'Clean': 'स्वच्छ',
+    'Spam / Rejected': 'स्पैम / अस्वीकृत',
+    'Filtered complaints': 'फ़िल्टर की गई शिकायतें',
+    'None': 'कोई नहीं',
+    'Complaints by Status': 'स्थिति के अनुसार शिकायतें',
+    'Operational lifecycle breakdown': 'कार्यप्रणाली चरणों का विवरण',
+    'Priority Distribution': 'प्राथमिकता वितरण',
+    'Triage breakdown by urgency': 'तात्कालिकता के अनुसार वर्गीकरण',
+
+    // Admin Console: Complaints Moderation Tab & Table
+    'Complaint Moderation Center': 'शिकायत नियंत्रण केंद्र',
+    'Review incoming citizen reports, adjust resolution states, dispatch notifications, and bulk triage': 'नागरिकों की शिकायतों की समीक्षा करें, समाधान स्थिति बदलें, सूचनाएं भेजें और सामूहिक कार्रवाई करें',
+    'Search ID, Category, User, or Department...': 'आईडी, श्रेणी, उपयोगकर्ता या विभाग खोजें...',
+    'Dept:': 'विभाग:',
+    'All Departments': 'सभी विभाग',
+    'Report Details': 'शिकायत विवरण',
+    'AI Validation': 'एआई सत्यापन',
+    'Status': 'स्थिति',
+    'Actions': 'कार्रवाई',
+    'No complaints match your criteria': 'आपके मानदंड से मेल खाने वाली कोई शिकायत नहीं मिली',
+    'Try adjusting your search query or status filter.': 'कृपया खोज शब्द या स्थिति फ़िल्टर बदलकर देखें।',
+    'Civic Issue': 'नागरिक समस्या',
+    'FLAGGED': 'फ्लैग किया गया',
+    'Anonymous': 'अनाम',
+    'Copy ID': 'आईडी कॉपी करें',
+    'Approved manually': 'मैन्युअल स्वीकृत',
+    'Rejected manually': 'मैन्युअल अस्वीकृत',
+    'Verified': 'सत्यापित',
+    'Suspicious': 'संदिग्ध',
+    'Spam': 'स्पैम',
+    'Assigned': 'नियुक्त',
+    'Approve manually': 'मैन्युअल रूप से स्वीकृत करें',
+    'Reject manually': 'मैन्युअल रूप से अस्वीकृत करें',
+    'Assign Worker & Dispatch SMS': 'कर्मचारी नियुक्त करें व ईमेल भेजें',
+    'Assign Worker & Dispatch Email': 'कर्मचारी नियुक्त करें व ईमेल भेजें',
+    'Flagged in Queue (Click to edit or unflag)': 'कतार में फ्लैग किया गया (संपादित या अनफ्लैग करने के लिए क्लिक करें)',
+    'Flag Complaint (Move to Flagged Queue)': 'शिकायत फ्लैग करें (फ्लैग कतार में भेजें)',
+    'Send Resolution Email': 'समाधान ईमेल भेजें',
+    'View Formal Letter': 'औपचारिक पत्र देखें',
+    'Download PDF Docket': 'PDF दस्तावेज़ डाउनलोड करें',
+    'Delete Complaint': 'शिकायत हटाएं',
+    'Set In Progress': 'प्रगति पर सेट करें',
+    'Set Resolved': 'समाधान हो गया सेट करें',
+    'Export Selected': 'चयनित निर्यात करें',
+    'Deselect All': 'सभी चयन हटाएं',
+
+    // Admin Console: Departments Tab & Department Names
+    'Department Workload & SLA Allocation': 'विभागीय कार्यभार व SLA आवंटन',
+    'Cross-department civic agency ticket distribution and resolution efficiency': 'विभिन्न नागरिक विभागों में शिकायत वितरण और समाधान दक्षता',
+    'Export Department Report': 'विभाग रिपोर्ट निर्यात करें',
+    'Municipal Branch': 'नगर निगम शाखा',
+    'Resolution Efficiency': 'समाधान दक्षता',
+    'Road & Infrastructure Department': 'सड़क और बुनियादी ढांचा विभाग',
+    'Sanitation Department': 'स्वच्छता विभाग',
+    'Electricity Department': 'विद्युत विभाग',
+    'Water & Sewage Department': 'जल और सीवेज विभाग',
+    'Parks & Environment Department': 'पार्क और पर्यावरण विभाग',
+    'Pollution Control Department': 'प्रदूषण नियंत्रण विभाग',
+    'Traffic & Transport Department': 'यातायात और परिवहन विभाग',
+    'General Municipal Department': 'सामान्य नगर निगम विभाग',
+    'Road & Infrastructure': 'सड़क और बुनियादी ढांचा',
+    'Sanitation': 'स्वच्छता',
+    'Electricity': 'विद्युत',
+    'Water & Sewage': 'जल और सीवेज',
+    'Parks & Environment': 'पार्क और पर्यावरण',
+    'Pollution Control': 'प्रदूषण नियंत्रण',
+    'Traffic & Transport': 'यातायात और परिवहन',
+    'General Municipal': 'सामान्य नगर निगम',
+    'Solid Waste Management': 'ठोस कचरा प्रबंधन',
+    'Street Lighting & Electrical': 'स्ट्रीट लाइट और विद्युत',
+    'Parks & Public Amenities': 'पार्क और सार्वजनिक सुविधाएं',
+
+    // Admin Console: Field Workers & Modals
+    'Field Force & Email Dispatch': 'फील्ड कर्मचारी व ईमेल प्रेषण',
+    'Register municipal field staff and assign complaints with instant email notifications via Nodemailer.': 'नगर निगम फील्ड स्टाफ पंजीकृत करें और Nodemailer द्वारा त्वरित ईमेल सूचना के साथ शिकायतें सौंपें।',
+    'Add New Worker': 'नया कर्मचारी जोड़ें',
+    'Total Staff': 'कुल स्टाफ',
+    'Active on Duty': 'ड्यूटी पर सक्रिय',
+    'Assigned Tasks': 'सौंपे गए कार्य',
+    'Busy / On Task': 'व्यस्त / कार्य पर',
+    'Search by worker name, email, phone, city...': 'कर्मचारी के नाम, ईमेल, फोन या शहर से खोजें...',
+    'Worker Name': 'कर्मचारी का नाम',
+    'Contact & Email Dispatch': 'संपर्क और ईमेल प्रेषण',
+    'Age & City': 'आयु और शहर',
+    'Active Tasks': 'सक्रिय कार्य',
+    'Loading field workers...': 'फील्ड कर्मचारी लोड हो रहे हैं...',
+    'No field workers found': 'कोई फील्ड कर्मचारी नहीं मिला',
+    'Register municipal field staff to enable email-based task dispatch.': 'ईमेल-आधारित कार्य प्रेषण के लिए नगर निगम फील्ड स्टाफ पंजीकृत करें।',
+    'No phone provided': 'फोन नंबर उपलब्ध नहीं',
+    'No email added': 'कोई ईमेल नहीं जोड़ा गया',
+    'Busy': 'व्यस्त',
+    'On-Leave': 'अवकाश पर',
+    'Remove Worker': 'कर्मचारी हटाएं',
+    'Register Field Worker': 'फील्ड कर्मचारी पंजीकृत करें',
+    'Add an on-ground technician to receive task assignments via Email.': 'ईमेल द्वारा कार्य असाइनमेंट प्राप्त करने के लिए फील्ड तकनीशियन जोड़ें।',
+    'Full Name': 'पूरा नाम',
+    'e.g. Ramesh Patil': 'उदा. रमेश पाटिल',
+    'Phone Number': 'फोन नंबर',
+    '(Optional)': '(वैकल्पिक)',
+    '9876543210 (optional)': '९८७६५४३२१० (वैकल्पिक)',
+    'Email Address (For Assignment Alerts)': 'ईमेल पता (कार्य अलर्ट के लिए)',
+    'worker@example.com': 'worker@example.com',
+    'Task assignment notifications will be emailed automatically via Nodemailer.': 'कार्य असाइनमेंट सूचनाएं Nodemailer द्वारा स्वचालित रूप से ईमेल की जाएंगी।',
+    'Age': 'आयु',
+    'City / Jurisdiction': 'शहर / कार्यक्षेत्र',
+    'e.g. Pune, Mumbai, Delhi': 'उदा. पुणे, मुंबई, दिल्ली',
+    'Saving...': 'सहेजा जा रहा है...',
+    'Register Worker': 'कर्मचारी पंजीकृत करें',
+    'Assign on-ground worker and send automatic task details via Nodemailer.': 'फील्ड कर्मचारी नियुक्त करें और Nodemailer द्वारा स्वचालित कार्य विवरण भेजें।',
+    'Severity:': 'गंभीरता:',
+    'Status:': 'स्थिति:',
+    'No workers registered yet. Please add a worker from the "Field Workers" tab first.': 'अभी तक कोई कर्मचारी पंजीकृत नहीं है। कृपया पहले "फील्ड कर्मचारी" टैब से कर्मचारी जोड़ें।',
+    'Select Field Worker': 'फील्ड कर्मचारी चुनें',
+    '-- Choose Worker to Assign --': '-- नियुक्त करने के लिए कर्मचारी चुनें --',
+    'Worker Email (Nodemailer Recipient)': 'कर्मचारी ईमेल (Nodemailer प्राप्तकर्ता)',
+    'Enter worker email...': 'कर्मचारी ईमेल दर्ज करें...',
+    'Live Email Dispatch Preview': 'लाइव ईमेल प्रेषण पूर्वावलोकन',
+    'Nodemailer': 'Nodemailer',
+    'Includes: Google Maps link + Evidence photo': 'शामिल: Google Maps लिंक + प्रमाण फोटो',
+    'Email will be sent to': 'ईमेल भेजा जाएगा:',
+    'enter worker email above': 'ऊपर कर्मचारी का ईमेल दर्ज करें',
+    'Select a worker above to dispatch assignment email': 'असाइनमेंट ईमेल भेजने के लिए ऊपर कर्मचारी चुनें',
+    'Open in WhatsApp': 'WhatsApp में खोलें',
+    'Sending Email...': 'ईमेल भेजा जा रहा है...',
+    'Confirm & Email 📧': 'पुष्टि करें व ईमेल भेजें 📧',
+
+    // Admin Console: Flagged Queue Tab
+    'AI Flagged & Anomaly Moderation': 'एआई फ्लैग व विसंगति नियंत्रण',
+    'Reports with detected duplicates, distance anomalies, or low confidence scores': 'डुप्लिकेट, दूरी विसंगति या कम सटीकता वाली शिकायतें',
+    'Queue Clear': 'कतार खाली है',
+    'No flagged complaints currently pending administrative review.': 'फिलहाल प्रशासनिक समीक्षा के लिए कोई फ्लैग की गई शिकायत लंबित नहीं है।',
+    '⚠️ Anomaly Reason': '⚠️ विसंगति का कारण',
+    'Flagged by automated heuristic detection': 'स्वचालित जांच प्रणाली द्वारा फ्लैग किया गया',
+    'Image Authenticity': 'छवि प्रामाणिकता',
+    '❌ Flagged': '❌ फ्लैग किया गया',
+    '✅ Verified': '✅ सत्यापित',
+    'Location Radius': 'स्थान दायरा',
+    '✅ In Bounds': '✅ सीमा के भीतर',
+    'Category Match': 'श्रेणी मिलान',
+    '❌ Mismatch': '❌ बेमेल',
+    '✅ Consistent': '✅ सुसंगत',
+    'No email provided': 'ईमेल उपलब्ध नहीं',
+    'Accept Issue': 'समस्या स्वीकार करें',
+    'Reject': 'अस्वीकार करें',
+    'Mark Spam': 'स्पैम चिह्नित करें',
+
+    // Admin Console: Map Clustering Tab
+    'Geographic Map Validation': 'भौगोलिक मानचित्र सत्यापन',
+    'Interactive geospatial pin cluster for localized incident resolution': 'स्थानीय समस्या समाधान के लिए इंटरैक्टिव भू-स्थानिक मानचित्र',
+    '⚠️ High Priority Only': '⚠️ केवल उच्च प्राथमिकता',
+    'Show All Priorities': 'सभी प्राथमिकताएं दिखाएं',
+    'Map preview unavailable.': 'मानचित्र पूर्वावलोकन उपलब्ध नहीं है।',
+    'No street details': 'सड़क का विवरण उपलब्ध नहीं',
+    'Inspect Details →': 'विवरण देखें →',
+
+    // Admin Console: Access & Roles Tab
+    'User Access & Citizen Credibility': 'उपयोगकर्ता पहुंच व नागरिक विश्वसनीयता',
+    'Manage administrative privileges, review elevation requests, and manage citizen reliability ratings': 'प्रशासनिक अधिकार प्रबंधित करें, अनुरोधों की समीक्षा करें और नागरिक विश्वसनीयता रेटिंग संभालें',
+    'Search citizens & admins...': 'नागरिक और प्रशासक खोजें...',
+    'Approve Admin Access': 'प्रशासक पहुंच स्वीकृत करें',
+    'Reject Request': 'अनुरोध अस्वीकार करें',
+    'User Details': 'उपयोगकर्ता विवरण',
+    'Role': 'भूमिका',
+    'Citizen Credibility': 'नागरिक विश्वसनीयता',
+    'Loading user registry...': 'उपयोगकर्ता रजिस्ट्री लोड हो रही है...',
+    'No users found matching query.': 'खोज से मेल खाने वाला कोई उपयोगकर्ता नहीं मिला।',
+    'Anonymous User': 'अनाम उपयोगकर्ता',
+    'Administrator': 'प्रशासक',
+    'Citizen': 'नागरिक',
+    'Trusted Citizen ⭐': 'विश्वसनीय नागरिक ⭐',
+    'Under Review ⚠️': 'समीक्षाधीन ⚠️',
+    'Demote': 'पदावनत करें',
+    'Make Admin': 'प्रशासक बनाएं',
+    'Boost reputation score': 'विश्वसनीयता स्कोर बढ़ाएं',
+    '+10 Rep': '+१० अंक',
+
+    // Admin Console: Audit Log Tab
+    'Incident Audit Log & System Activity': 'शिकायत ऑडिट लॉग व सिस्टम गतिविधि',
+    'Real-time chronological audit trail of complaint lifecycle transitions and administrative actions': 'शिकायत स्थिति परिवर्तन और प्रशासनिक कार्रवाइयों का रीयल-टाइम कालानुक्रमिक रिकॉर्ड',
+    'Search activity...': 'गतिविधि खोजें...',
+    'All Activity': 'सभी गतिविधियां',
+    'Resolutions': 'समाधान',
+    'Status Updates': 'स्थिति अपडेट',
+    'AI Flags': 'एआई फ्लैग्स',
+    'Evidence Uploads': 'प्रमाण अपलोड',
+    'No activity entries match your filter': 'आपके फ़िल्टर से मेल खाने वाली कोई गतिविधि नहीं मिली',
+    'Status lifecycle step logged': 'स्थिति चरण लॉग किया गया',
+    'System Operator': 'सिस्टम ऑपरेटर',
+    'Anomaly detected during verification check': 'सत्यापन जांच के दौरान विसंगति पाई गई',
+    'AI Guard System': 'एआई गार्ड सिस्टम',
+    'Ground resolution verified and uploaded to permanent registry': 'जमीनी समाधान सत्यापित कर स्थायी रजिस्ट्री में अपलोड किया गया',
+    'Field Authority Officer': 'फील्ड अधिकारी',
+    'Actor:': 'कर्ता:',
+    'Recent': 'हाल ही में',
+    'Inspect': 'निरीक्षण करें',
+
+    // Admin Console: Multipurpose Action Modal
+    'Mark Issue as Resolved': 'समस्या को हल चिह्नित करें',
+    'Override Verification Status': 'सत्यापन स्थिति बदलें',
+    'Add Timeline Remark': 'टाइमलाइन टिप्पणी जोड़ें',
+    'Official Complaint Letter': 'औपचारिक शिकायत पत्र',
+    'Manage Flagged Complaint': 'फ्लैग की गई शिकायत प्रबंधित करें',
+    'Flag Complaint to Queue': 'शिकायत को फ्लैग कतार में भेजें',
+    'Attach an optional photo showing the completed civic repair or resolution as proof.': 'पूर्ण हुए सुधार कार्य के प्रमाण के रूप में एक वैकल्पिक फोटो संलग्न करें।',
+    'Evidence Attached': 'प्रमाण संलग्न किया गया',
+    'Click to upload resolved image': 'समाधान छवि अपलोड करने के लिए क्लिक करें',
+    'JPG, PNG up to 10MB': 'JPG, PNG १०MB तक',
+    'Snap Photo with Camera': 'कैमरे से फोटो खींचें',
+    'Provide an optional administrative reason for setting verification status to': 'सत्यापन स्थिति निम्न निर्धारित करने के लिए वैकल्पिक प्रशासनिक कारण दें:',
+    'Enter reason for verification override...': 'सत्यापन परिवर्तन का कारण दर्ज करें...',
+    'This remark will appear in the complaint tracking timeline for citizens and officials.': 'यह टिप्पणी नागरिकों और अधिकारियों को शिकायत ट्रैकिंग टाइमलाइन में दिखाई देगी।',
+    'Enter timeline update or remark...': 'टाइमलाइन अपडेट या टिप्पणी दर्ज करें...',
+    'Flagging': 'फ्लैग करना:',
+    'this complaint': 'यह शिकायत',
+    'moves it to the': 'को अगली कतार में ले जाता है:',
+    'for moderation and anomaly review.': 'नियंत्रण और विसंगति समीक्षा के लिए।',
+    'Enter flag reason (optional, e.g., Suspected duplicate, unclear photo, wrong location)...': 'फ्लैग कारण दर्ज करें (वैकल्पिक, जैसे संदिग्ध डुप्लिकेट, अस्पष्ट फोटो, गलत स्थान)...',
+    'No official letter was generated for this issue.': 'इस समस्या के लिए कोई औपचारिक पत्र तैयार नहीं किया गया था।',
+    'Unflag': 'अनफ्लैग करें',
+    'Uploading...': 'अपलोड हो रहा है...',
+    'Update Flag': 'फ्लैग अपडेट करें',
+    'Flag Complaint': 'शिकायत फ्लैग करें',
+    'Confirm': 'पुष्टि करें',
+    'Cancel': 'रद्द करें',
+    'Close': 'बंद करें',
+
+    // Admin Console: Notifications & Confirmations
+    'Complaints updated': 'शिकायतें अपडेट हो गईं',
+    'Failed to load complaints': 'शिकायतें लोड करने में विफल',
+    'Please fill all required worker details (name, email, age, city)': 'कृपया कर्मचारी का सभी आवश्यक विवरण भरें (नाम, ईमेल, आयु, शहर)',
+    'Failed to register worker': 'कर्मचारी पंजीकृत करने में विफल',
+    'Worker removed successfully': 'कर्मचारी सफलतापूर्वक हटाया गया',
+    'Failed to remove worker': 'कर्मचारी हटाने में विफल',
+    'Failed to update status': 'स्थिति अपडेट करने में विफल',
+    'Please select a worker to assign': 'कृपया नियुक्त करने के लिए कर्मचारी चुनें',
+    "Please enter the worker's email address for Nodemailer dispatch": 'कृपया Nodemailer प्रेषण के लिए कर्मचारी का ईमेल पता दर्ज करें',
+    'Failed to assign worker': 'कर्मचारी नियुक्त करने में विफल',
+    'Uploading evidence image...': 'प्रमाण छवि अपलोड हो रही है...',
+    'Image uploaded!': 'छवि अपलोड हो गई!',
+    'Image upload failed. Resolving without image.': 'छवि अपलोड विफल। बिना छवि के समाधान चिह्नित किया जा रहा है।',
+    'Issue marked as Resolved ✅': 'समस्या को हल चिह्नित किया गया ✅',
+    'Verification updated': 'सत्यापन अपडेट हो गया',
+    'Remark added to timeline!': 'टिप्पणी टाइमलाइन में जोड़ी गई!',
+    'Complaint moved to Flagged Queue 🚩': 'शिकायत फ्लैग कतार में भेजी गई 🚩',
+    'Failed to process modal action': 'कार्रवाई पूर्ण करने में विफल',
+    'Complaint removed from Flagged Queue': 'शिकायत फ्लैग कतार से हटाई गई',
+    'Failed to unflag complaint': 'अनफ्लैग करने में विफल',
+    'Delete this complaint? This cannot be undone.': 'क्या यह शिकायत हटाएं? इसे पूर्ववत नहीं किया जा सकता।',
+    'Complaint deleted successfully': 'शिकायत सफलतापूर्वक हटाई गई',
+    'Failed to delete complaint': 'शिकायत हटाने में विफल',
+    'Complaint marked as spam ⚠️': 'शिकायत स्पैम के रूप में चिह्नित ⚠️',
+    'Failed to mark as spam': 'स्पैम चिह्नित करने में विफल',
+    'Complaint verified ✅': 'शिकायत सत्यापित ✅',
+    'Failed to verify complaint': 'शिकायत सत्यापित करने में विफल',
+    'Complaint rejected': 'शिकायत अस्वीकार की गई',
+    'Failed to reject complaint': 'शिकायत अस्वीकार करने में विफल',
+    'Sending email...': 'ईमेल भेजा जा रहा है...',
+    'Failed to send email': 'ईमेल भेजने में विफल',
+    'Generating PDF...': 'PDF तैयार हो रहा है...',
+    'PDF Downloaded!': 'PDF डाउनलोड हो गया!',
+    'Failed to generate PDF': 'PDF तैयार करने में विफल',
+    'Failed to update some complaints': 'कुछ शिकायतें अपडेट करने में विफल',
+    'No complaints to export': 'निर्यात करने के लिए कोई शिकायत नहीं',
+    'You cannot demote yourself.': 'आप स्वयं को पदावनत नहीं कर सकते।',
+    'Failed': 'विफल',
+    'Failed to adjust reputation': 'विश्वसनीयता अंक बदलने में विफल',
+    'No phone number registered for this worker': 'इस कर्मचारी के लिए कोई फोन नंबर पंजीकृत नहीं है',
+    'No user email is associated with this complaint. Please enter an email address to send the resolution to:': 'इस शिकायत से कोई उपयोगकर्ता ईमेल जुड़ा नहीं है। समाधान भेजने के लिए ईमेल पता दर्ज करें:',
+    "Mark this complaint as SPAM? This will penalize the user's reputation.": 'क्या इस शिकायत को स्पैम के रूप में चिह्नित करें? इससे उपयोगकर्ता की विश्वसनीयता कम हो जाएगी।'
   }
 };
 
@@ -1014,10 +1618,441 @@ const REGEX_RULES = {
   ]
 };
 
+// Append dynamic Admin Console regex rules for both languages
+REGEX_RULES.mr.push(
+  {
+    regex: /^(\d+)\s+tickets?\s*>\s*48h\s+aging$/i,
+    replace: (m, n) => `${n} तक्रारी > ४८ तास प्रलंबित`
+  },
+  {
+    regex: /^(\d+)\s+of\s+(\d+)\s+issues$/i,
+    replace: (m, a, b) => `${b} पैकी ${a} समस्या`
+  },
+  {
+    regex: /^(\d+)\s+open$/i,
+    replace: (m, n) => `${n} प्रलंबित`
+  },
+  {
+    regex: /^(\d+)%\s+rate$/i,
+    replace: (m, n) => `${n}% दर`
+  },
+  {
+    regex: /^(\d+)\s+Total$/i,
+    replace: (m, n) => `एकूण ${n}`
+  },
+  {
+    regex: /^(\d+)\s+High Urgency$/i,
+    replace: (m, n) => `${n} तातडीच्या`
+  },
+  {
+    regex: /^(\d+)\s+Pending$/i,
+    replace: (m, n) => `${n} प्रलंबित`
+  },
+  {
+    regex: /^(\d+)\s+Resolved$/i,
+    replace: (m, n) => `${n} निवारण झाले`
+  },
+  {
+    regex: /^(\d+)\s+Suspicious$/i,
+    replace: (m, n) => `${n} संशयास्पद`
+  },
+  {
+    regex: /^(\d+)\s+Spam$/i,
+    replace: (m, n) => `${n} स्पॅम`
+  },
+  {
+    regex: /^(\d+)\s+tickets?\s+selected$/i,
+    replace: (m, n) => `${n} तक्रारी निवडल्या`
+  },
+  {
+    regex: /^(\d+)\s+tickets?$/i,
+    replace: (m, n) => `${n} तक्रारी`
+  },
+  {
+    regex: /^Filter Tickets\s*\((\d+)\)$/i,
+    replace: (m, n) => `तक्रारी फिल्टर करा (${n})`
+  },
+  {
+    regex: /^Pending Admin Elevation Requests\s*\((\d+)\)$/i,
+    replace: (m, n) => `प्रलंबित प्रशासक विनंत्या (${n})`
+  },
+  {
+    regex: /^(\d+)\s+yrs$/i,
+    replace: (m, n) => `${n} वर्षे`
+  },
+  {
+    regex: /^Resolved:\s*(\d+)$/i,
+    replace: (m, n) => `निवारण झाले: ${n}`
+  },
+  {
+    regex: /^In Progress:\s*(\d+)$/i,
+    replace: (m, n) => `प्रगतीपथावर: ${n}`
+  },
+  {
+    regex: /^(High|Medium|Low)\s+Priority$/i,
+    replace: (m, p) => {
+      const map = { high: 'तात्काळ', medium: 'मध्यम', low: 'कमी' };
+      return `${map[p.toLowerCase()] || p} प्राधान्य`;
+    }
+  },
+  {
+    regex: /^⚠️\s*(\d+(?:\.\d+)?)km away$/i,
+    replace: (m, d) => `⚠️ ${d} किमी दूर`
+  },
+  {
+    regex: /^Ticket\s+#([A-Z0-9-]+)\s+status updated to\s+(.+)$/i,
+    replace: (m, id, st) => {
+      const stMap = {
+        pending: 'प्रलंबित',
+        assigned: 'नियुक्त केले',
+        'in progress': 'प्रगतीपथावर',
+        resolved: 'निवारण झाले',
+        updated: 'अद्यतनित'
+      };
+      const localized = stMap[(st || '').trim().toLowerCase()] || st;
+      return `तक्रार #${id} ची स्थिती "${localized}" केली`;
+    }
+  },
+  {
+    regex: /^AI Flagged Ticket\s+#([A-Z0-9-]+)$/i,
+    replace: (m, id) => `एआय फ्लॅग केलेली तक्रार #${id}`
+  },
+  {
+    regex: /^Photographic Evidence Attached for\s+#([A-Z0-9-]+)$/i,
+    replace: (m, id) => `#${id} साठी पुराव्याचा फोटो जोडला`
+  },
+  {
+    regex: /^Translated Letter\s*\(([^)]+)\)$/i,
+    replace: (m, langName) => `अनुवादित पत्र (${langName})`
+  },
+  {
+    regex: /^(\d+)pts$/i,
+    replace: (m, pts) => `${pts} गुण`
+  },
+  {
+    regex: /^Subject:\s*New Task Assigned\s*\(#([^)]+)\):/i,
+    replace: (m, id) => `विषय: नवीन काम नेमले (#${id}):`
+  },
+  {
+    regex: /^Location:\s*/i,
+    replace: () => 'स्थान: '
+  },
+  {
+    regex: /^Assigned to\s+(.+?)\s+\(\+91\s*([^)]*)\)\s*-\s*Click to Reassign$/i,
+    replace: (m, name, phone) => `${name} (+91 ${phone}) यांना नेमले - पुन्हा नेमण्यासाठी क्लिक करा`
+  },
+  {
+    regex: /^Status updated to\s+(.+)$/i,
+    replace: (m, st) => {
+      const stMap = { pending: 'प्रलंबित', assigned: 'नियुक्त केले', 'in progress': 'प्रगतीपथावर', resolved: 'निवारण झाले' };
+      return `स्थिती "${stMap[st.trim().toLowerCase()] || st}" अशी अद्यतनित झाली`;
+    }
+  },
+  {
+    regex: /^Successfully updated\s+(\d+)\s+complaints to\s+(.+)$/i,
+    replace: (m, n, st) => {
+      const stMap = { pending: 'प्रलंबित', assigned: 'नियुक्त केले', 'in progress': 'प्रगतीपथावर', resolved: 'निवारण झाले' };
+      return `${n} तक्रारी यशस्वीरित्या "${stMap[st.trim().toLowerCase()] || st}" केल्या`;
+    }
+  },
+  {
+    regex: /^Updating\s+(\d+)\s+complaints\.\.\.$/i,
+    replace: (m, n) => `${n} तक्रारी अद्यतनित होत आहेत...`
+  },
+  {
+    regex: /^Update\s+(\d+)\s+complaints to\s+"([^"]+)"\?$/i,
+    replace: (m, n, st) => {
+      const stMap = { pending: 'प्रलंबित', assigned: 'नियुक्त केले', 'in progress': 'प्रगतीपथावर', resolved: 'निवारण झाले' };
+      return `${n} तक्रारी "${stMap[st.trim().toLowerCase()] || st}" करायच्या का?`;
+    }
+  },
+  {
+    regex: /^Exported\s+(\d+)\s+complaints to CSV\s*📊$/i,
+    replace: (m, n) => `${n} तक्रारी CSV मध्ये निर्यात केल्या 📊`
+  },
+  {
+    regex: /^Worker\s+"([^"]+)"\s+registered successfully!$/i,
+    replace: (m, name) => `कर्मचारी "${name}" यशस्वीरित्या नोंदवला!`
+  },
+  {
+    regex: /^Are you sure you want to remove worker\s+"([^"]+)"\?$/i,
+    replace: (m, name) => `तुम्ही "${name}" या कर्मचाऱ्यास खरोखर काढू इच्छिता?`
+  },
+  {
+    regex: /^Assigned to\s+(.+?)!\s+Task email sent to\s+(.+?)\s*📧$/i,
+    replace: (m, name, email) => `${name} यांना काम सोपवले! ${email} वर ईमेल पाठवला 📧`
+  },
+  {
+    regex: /^Assigned, but email failed:\s*(.+)$/i,
+    replace: (m, err) => `काम नेमले, पण ईमेल अयशस्वी: ${err}`
+  },
+  {
+    regex: /^Verification status overridden to\s+(.+)$/i,
+    replace: (m, st) => `पडताळणी स्थिती "${st}" अशी बदलली`
+  },
+  {
+    regex: /^Email sent successfully to\s+(.+)!$/i,
+    replace: (m, email) => `${email} वर ईमेल यशस्वीरित्या पाठवला!`
+  },
+  {
+    regex: /^Send resolution email to\s+(.+)\?$/i,
+    replace: (m, email) => `${email} वर निवारण ईमेल पाठवायचा का?`
+  },
+  {
+    regex: /^Promote\s+(.+?)\s+to Admin\?$/i,
+    replace: (m, name) => `${name} यांना प्रशासक बनवायचे का?`
+  },
+  {
+    regex: /^Demote Admin\s+(.+?)\s+to Citizen\?$/i,
+    replace: (m, name) => `प्रशासक ${name} यांना नागरिक भूमिकेत आणायचे का?`
+  },
+  {
+    regex: /^(.+?)\s+is now an Admin$/i,
+    replace: (m, name) => `${name} आता प्रशासक आहेत`
+  },
+  {
+    regex: /^(.+?)\s+is now a Citizen$/i,
+    replace: (m, name) => `${name} आता नागरिक आहेत`
+  },
+  {
+    regex: /^(.+?)'s request approved$/i,
+    replace: (m, name) => `${name} यांची विनंती मंजूर केली`
+  },
+  {
+    regex: /^(.+?)'s request rejected$/i,
+    replace: (m, name) => `${name} यांची विनंती नाकारली`
+  },
+  {
+    regex: /^Reputation adjusted\s*\(([^)]+)\)$/i,
+    replace: (m, action) => `विश्वासार्हता गुण बदलले (${action})`
+  }
+);
+
+REGEX_RULES.hi.push(
+  {
+    regex: /^(\d+)\s+tickets?\s*>\s*48h\s+aging$/i,
+    replace: (m, n) => `${n} शिकायतें > ४८ घंटे लंबित`
+  },
+  {
+    regex: /^(\d+)\s+of\s+(\d+)\s+issues$/i,
+    replace: (m, a, b) => `${b} में से ${a} समस्याएं`
+  },
+  {
+    regex: /^(\d+)\s+open$/i,
+    replace: (m, n) => `${n} लंबित`
+  },
+  {
+    regex: /^(\d+)%\s+rate$/i,
+    replace: (m, n) => `${n}% दर`
+  },
+  {
+    regex: /^(\d+)\s+Total$/i,
+    replace: (m, n) => `कुल ${n}`
+  },
+  {
+    regex: /^(\d+)\s+High Urgency$/i,
+    replace: (m, n) => `${n} अति आवश्यक`
+  },
+  {
+    regex: /^(\d+)\s+Pending$/i,
+    replace: (m, n) => `${n} लंबित`
+  },
+  {
+    regex: /^(\d+)\s+Resolved$/i,
+    replace: (m, n) => `${n} हल की गईं`
+  },
+  {
+    regex: /^(\d+)\s+Suspicious$/i,
+    replace: (m, n) => `${n} संदिग्ध`
+  },
+  {
+    regex: /^(\d+)\s+Spam$/i,
+    replace: (m, n) => `${n} स्पैम`
+  },
+  {
+    regex: /^(\d+)\s+tickets?\s+selected$/i,
+    replace: (m, n) => `${n} शिकायतें चयनित`
+  },
+  {
+    regex: /^(\d+)\s+tickets?$/i,
+    replace: (m, n) => `${n} शिकायतें`
+  },
+  {
+    regex: /^Filter Tickets\s*\((\d+)\)$/i,
+    replace: (m, n) => `शिकायतें फ़िल्टर करें (${n})`
+  },
+  {
+    regex: /^Pending Admin Elevation Requests\s*\((\d+)\)$/i,
+    replace: (m, n) => `लंबित प्रशासक अनुरोध (${n})`
+  },
+  {
+    regex: /^(\d+)\s+yrs$/i,
+    replace: (m, n) => `${n} वर्ष`
+  },
+  {
+    regex: /^Resolved:\s*(\d+)$/i,
+    replace: (m, n) => `हल की गईं: ${n}`
+  },
+  {
+    regex: /^In Progress:\s*(\d+)$/i,
+    replace: (m, n) => `प्रगति पर: ${n}`
+  },
+  {
+    regex: /^(High|Medium|Low)\s+Priority$/i,
+    replace: (m, p) => {
+      const map = { high: 'उच्च', medium: 'मध्यम', low: 'कम' };
+      return `${map[p.toLowerCase()] || p} प्राथमिकता`;
+    }
+  },
+  {
+    regex: /^⚠️\s*(\d+(?:\.\d+)?)km away$/i,
+    replace: (m, d) => `⚠️ ${d} किमी दूर`
+  },
+  {
+    regex: /^Ticket\s+#([A-Z0-9-]+)\s+status updated to\s+(.+)$/i,
+    replace: (m, id, st) => {
+      const stMap = {
+        pending: 'लंबित',
+        assigned: 'नियुक्त',
+        'in progress': 'प्रगति पर',
+        resolved: 'हल हो गई',
+        updated: 'अपडेटेड'
+      };
+      const localized = stMap[(st || '').trim().toLowerCase()] || st;
+      return `शिकायत #${id} की स्थिति "${localized}" की गई`;
+    }
+  },
+  {
+    regex: /^AI Flagged Ticket\s+#([A-Z0-9-]+)$/i,
+    replace: (m, id) => `एआई फ्लैग की गई शिकायत #${id}`
+  },
+  {
+    regex: /^Photographic Evidence Attached for\s+#([A-Z0-9-]+)$/i,
+    replace: (m, id) => `#${id} के लिए प्रमाण फोटो संलग्न किया गया`
+  },
+  {
+    regex: /^Translated Letter\s*\(([^)]+)\)$/i,
+    replace: (m, langName) => `अनुवादित पत्र (${langName})`
+  },
+  {
+    regex: /^(\d+)pts$/i,
+    replace: (m, pts) => `${pts} अंक`
+  },
+  {
+    regex: /^Subject:\s*New Task Assigned\s*\(#([^)]+)\):/i,
+    replace: (m, id) => `विषय: नया कार्य सौंपा गया (#${id}):`
+  },
+  {
+    regex: /^Location:\s*/i,
+    replace: () => 'स्थान: '
+  },
+  {
+    regex: /^Assigned to\s+(.+?)\s+\(\+91\s*([^)]*)\)\s*-\s*Click to Reassign$/i,
+    replace: (m, name, phone) => `${name} (+91 ${phone}) को सौंपा गया - पुनः सौंपने के लिए क्लिक करें`
+  },
+  {
+    regex: /^Status updated to\s+(.+)$/i,
+    replace: (m, st) => {
+      const stMap = { pending: 'लंबित', assigned: 'नियुक्त', 'in progress': 'प्रगति पर', resolved: 'हल हो गई' };
+      return `स्थिति "${stMap[st.trim().toLowerCase()] || st}" में अपडेट हुई`;
+    }
+  },
+  {
+    regex: /^Successfully updated\s+(\d+)\s+complaints to\s+(.+)$/i,
+    replace: (m, n, st) => {
+      const stMap = { pending: 'लंबित', assigned: 'नियुक्त', 'in progress': 'प्रगति पर', resolved: 'हल हो गई' };
+      return `${n} शिकायतें सफलतापूर्वक "${stMap[st.trim().toLowerCase()] || st}" में अपडेट हुईं`;
+    }
+  },
+  {
+    regex: /^Updating\s+(\d+)\s+complaints\.\.\.$/i,
+    replace: (m, n) => `${n} शिकायतें अपडेट की जा रही हैं...`
+  },
+  {
+    regex: /^Update\s+(\d+)\s+complaints to\s+"([^"]+)"\?$/i,
+    replace: (m, n, st) => {
+      const stMap = { pending: 'लंबित', assigned: 'नियुक्त', 'in progress': 'प्रगति पर', resolved: 'हल हो गई' };
+      return `क्या ${n} शिकायतों की स्थिति "${stMap[st.trim().toLowerCase()] || st}" करें?`;
+    }
+  },
+  {
+    regex: /^Exported\s+(\d+)\s+complaints to CSV\s*📊$/i,
+    replace: (m, n) => `${n} शिकायतें CSV में निर्यात की गईं 📊`
+  },
+  {
+    regex: /^Worker\s+"([^"]+)"\s+registered successfully!$/i,
+    replace: (m, name) => `कर्मचारी "${name}" सफलतापूर्वक पंजीकृत हो गया!`
+  },
+  {
+    regex: /^Are you sure you want to remove worker\s+"([^"]+)"\?$/i,
+    replace: (m, name) => `क्या आप वाकई कर्मचारी "${name}" को हटाना चाहते हैं?`
+  },
+  {
+    regex: /^Assigned to\s+(.+?)!\s+Task email sent to\s+(.+?)\s*📧$/i,
+    replace: (m, name, email) => `${name} को कार्य सौंपा गया! ${email} पर ईमेल भेजा गया 📧`
+  },
+  {
+    regex: /^Assigned, but email failed:\s*(.+)$/i,
+    replace: (m, err) => `कार्य सौंपा गया, लेकिन ईमेल विफल रहा: ${err}`
+  },
+  {
+    regex: /^Verification status overridden to\s+(.+)$/i,
+    replace: (m, st) => `सत्यापन स्थिति "${st}" पर सेट की गई`
+  },
+  {
+    regex: /^Email sent successfully to\s+(.+)!$/i,
+    replace: (m, email) => `${email} पर ईमेल सफलतापूर्वक भेजा गया!`
+  },
+  {
+    regex: /^Send resolution email to\s+(.+)\?$/i,
+    replace: (m, email) => `क्या ${email} पर समाधान ईमेल भेजें?`
+  },
+  {
+    regex: /^Promote\s+(.+?)\s+to Admin\?$/i,
+    replace: (m, name) => `क्या ${name} को प्रशासक बनाएं?`
+  },
+  {
+    regex: /^Demote Admin\s+(.+?)\s+to Citizen\?$/i,
+    replace: (m, name) => `क्या प्रशासक ${name} को नागरिक बनाएं?`
+  },
+  {
+    regex: /^(.+?)\s+is now an Admin$/i,
+    replace: (m, name) => `${name} अब प्रशासक हैं`
+  },
+  {
+    regex: /^(.+?)\s+is now a Citizen$/i,
+    replace: (m, name) => `${name} अब नागरिक हैं`
+  },
+  {
+    regex: /^(.+?)'s request approved$/i,
+    replace: (m, name) => `${name} का अनुरोध स्वीकृत किया गया`
+  },
+  {
+    regex: /^(.+?)'s request rejected$/i,
+    replace: (m, name) => `${name} का अनुरोध अस्वीकार किया गया`
+  },
+  {
+    regex: /^Reputation adjusted\s*\(([^)]+)\)$/i,
+    replace: (m, action) => `विश्वसनीयता अंक बदले गए (${action})`
+  }
+);
+
 // Pre-sort dictionary keys by length in descending order for optimal phrase matching
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const buildSubphraseMatcher = (k) => {
+  const prefix = /^[A-Za-z0-9_]/.test(k) ? '\\b' : '';
+  const suffix = /[A-Za-z0-9_]$/.test(k) ? '\\b' : '';
+  return new RegExp(`${prefix}${escapeRegExp(k)}${suffix}`, 'g');
+};
+
 const SORTED_KEYS = {
   mr: Object.keys(PHRASE_DICTIONARY.mr).sort((a, b) => b.length - a.length),
   hi: Object.keys(PHRASE_DICTIONARY.hi).sort((a, b) => b.length - a.length),
+};
+
+const SORTED_MATCHERS = {
+  mr: SORTED_KEYS.mr.map((k) => ({ key: k, regex: buildSubphraseMatcher(k) })),
+  hi: SORTED_KEYS.hi.map((k) => ({ key: k, regex: buildSubphraseMatcher(k) })),
 };
 
 // Global WeakMaps to store pristine original English text and last translated text for text nodes
@@ -1033,7 +2068,13 @@ export const translateString = (str, lang) => {
   const dict = PHRASE_DICTIONARY[lang];
   if (!dict) return str;
 
-  // 1. Run dynamic regex rules first
+  // 1. Exact match check before partial scans
+  const rawTrimmed = str.trim();
+  if (dict[rawTrimmed]) {
+    return str.replace(rawTrimmed, () => dict[rawTrimmed]);
+  }
+
+  // 2. Run dynamic regex rules
   let modified = str;
   const rules = REGEX_RULES[lang] || [];
   for (const rule of rules) {
@@ -1043,18 +2084,19 @@ export const translateString = (str, lang) => {
     }
   }
 
-  // 2. Exact match check
+  // 3. Exact match check post-regex
   const trimmed = modified.trim();
   if (dict[trimmed]) {
-    return modified.replace(trimmed, dict[trimmed]);
+    return modified.replace(trimmed, () => dict[trimmed]);
   }
 
-  // 3. Sub-phrase scanning (longest phrases first)
-  const keys = SORTED_KEYS[lang] || [];
-  for (let i = 0; i < keys.length; i++) {
-    const k = keys[i];
-    if (modified.includes(k)) {
-      modified = modified.split(k).join(dict[k]);
+  // 4. Word-boundary-safe sub-phrase scanning (longest phrases first)
+  const matchers = SORTED_MATCHERS[lang] || [];
+  for (let i = 0; i < matchers.length; i++) {
+    const { key, regex } = matchers[i];
+    if (modified.includes(key)) {
+      regex.lastIndex = 0;
+      modified = modified.replace(regex, () => dict[key]);
     }
   }
 
@@ -1116,20 +2158,45 @@ const translateDomTree = (root, lang) => {
       currentNode = walker.nextNode();
     }
 
-    // Also translate input placeholders
+    // Also translate input placeholders (preserving live React updates)
     const inputs = root.querySelectorAll ? root.querySelectorAll('input, textarea') : [];
     inputs.forEach((input) => {
       const placeholder = input.getAttribute('placeholder');
       if (placeholder) {
-        if (!input.hasAttribute('data-orig-placeholder')) {
+        const lastP = input.getAttribute('data-last-placeholder');
+        if (!input.hasAttribute('data-orig-placeholder') || (lastP !== null && placeholder !== lastP)) {
           input.setAttribute('data-orig-placeholder', placeholder);
         }
         const origP = input.getAttribute('data-orig-placeholder');
         if (lang === 'en') {
-          input.setAttribute('placeholder', origP);
+          input.removeAttribute('data-last-placeholder');
+          if (placeholder !== origP) input.setAttribute('placeholder', origP);
         } else {
-          input.setAttribute('placeholder', translateString(origP, lang));
+          const nextP = translateString(origP, lang);
+          input.setAttribute('data-last-placeholder', nextP);
+          if (placeholder !== nextP) input.setAttribute('placeholder', nextP);
         }
+      }
+    });
+
+    // Also translate tooltip title attributes (skipping Google Maps internal UI)
+    const titledEls = root.querySelectorAll ? root.querySelectorAll('[title]') : [];
+    titledEls.forEach((el) => {
+      if (el.closest && el.closest('.gm-style')) return;
+      const titleVal = el.getAttribute('title');
+      if (!titleVal) return;
+      const lastT = el.getAttribute('data-last-title');
+      if (!el.hasAttribute('data-orig-title') || (lastT !== null && titleVal !== lastT)) {
+        el.setAttribute('data-orig-title', titleVal);
+      }
+      const origT = el.getAttribute('data-orig-title');
+      if (lang === 'en') {
+        el.removeAttribute('data-last-title');
+        if (titleVal !== origT) el.setAttribute('title', origT);
+      } else {
+        const nextT = translateString(origT, lang);
+        el.setAttribute('data-last-title', nextT);
+        if (titleVal !== nextT) el.setAttribute('title', nextT);
       }
     });
   } catch (err) {
@@ -1184,6 +2251,17 @@ export const LanguageProvider = ({ children }) => {
           shouldTranslate = true;
           break;
         }
+        if (m.type === 'attributes' && (m.attributeName === 'title' || m.attributeName === 'placeholder')) {
+          const el = m.target;
+          if (el && el.getAttribute) {
+            const cur = el.getAttribute(m.attributeName);
+            const last = el.getAttribute(`data-last-${m.attributeName}`);
+            if (cur && cur !== last) {
+              shouldTranslate = true;
+              break;
+            }
+          }
+        }
       }
 
       if (shouldTranslate && currentLang !== 'en') {
@@ -1198,6 +2276,8 @@ export const LanguageProvider = ({ children }) => {
       childList: true,
       subtree: true,
       characterData: true,
+      attributes: true,
+      attributeFilter: ['title', 'placeholder'],
     });
 
     return () => {

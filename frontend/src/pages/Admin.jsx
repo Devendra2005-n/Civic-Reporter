@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { 
   PieChart, Pie, Cell, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, 
   BarChart, Bar, XAxis, YAxis, CartesianGrid 
@@ -177,6 +178,8 @@ const mapContainerStyle = { width: '100%', height: '100%', borderRadius: '1rem' 
 const Admin = () => {
   const navigate = useNavigate();
   const { user, userData } = useAuth();
+  const { currentLang, translateString } = useLanguage();
+  const tr = useCallback((text) => translateString(text, currentLang), [currentLang, translateString]);
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'complaints' | 'departments' | 'flagged' | 'map' | 'users' | 'audit'
   
   // Complaints State
@@ -264,10 +267,10 @@ const Admin = () => {
         return new Date(b.createdAt) - new Date(a.createdAt);
       });
       setComplaints(sorted);
-      if (isManual) toast.success('Complaints updated');
+      if (isManual) toast.success(tr('Complaints updated'));
     } catch (err) {
       console.error("fetchComplaints error:", err);
-      toast.error('Failed to load complaints');
+      toast.error(tr('Failed to load complaints'));
     } finally {
       setLoadingComplaints(false);
       if (isManual) setIsRefreshing(false);
@@ -307,13 +310,13 @@ const Admin = () => {
   const handleCreateWorker = async (e) => {
     e.preventDefault();
     if (!newWorkerData.name || !newWorkerData.email || !newWorkerData.city || !newWorkerData.age) {
-      toast.error("Please fill all required worker details (name, email, age, city)");
+      toast.error(tr("Please fill all required worker details (name, email, age, city)"));
       return;
     }
     setSubmittingWorker(true);
     try {
       await createWorker(newWorkerData);
-      toast.success(`Worker "${newWorkerData.name}" registered successfully!`);
+      toast.success(tr(`Worker "${newWorkerData.name}" registered successfully!`));
       setWorkerModalOpen(false);
       setNewWorkerData({
         name: '',
@@ -325,30 +328,30 @@ const Admin = () => {
       });
       fetchWorkersData();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to register worker");
+      toast.error(tr(err.response?.data?.message || "Failed to register worker"));
     } finally {
       setSubmittingWorker(false);
     }
   };
 
   const handleDeleteWorker = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to remove worker "${name}"?`)) return;
+    if (!window.confirm(tr(`Are you sure you want to remove worker "${name}"?`))) return;
     try {
       await deleteWorker(id);
-      toast.success("Worker removed successfully");
+      toast.success(tr("Worker removed successfully"));
       fetchWorkersData();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to remove worker");
+      toast.error(tr(err.response?.data?.message || "Failed to remove worker"));
     }
   };
 
   const handleStatusChangeWorker = async (id, status) => {
     try {
       await updateWorkerStatus(id, status);
-      toast.success(`Status updated to ${status}`);
+      toast.success(tr(`Status updated to ${status}`));
       fetchWorkersData();
     } catch (err) {
-      toast.error("Failed to update status");
+      toast.error(tr("Failed to update status"));
     }
   };
 
@@ -362,13 +365,13 @@ const Admin = () => {
   const handleAssignWorkerSubmit = async (e) => {
     e.preventDefault();
     if (!selectedWorkerId || !selectedComplaintForAssign) {
-      toast.error("Please select a worker to assign");
+      toast.error(tr("Please select a worker to assign"));
       return;
     }
     const chosenWorker = workers.find(w => (w._id || w.id) === selectedWorkerId);
     const targetEmail = (assignWorkerEmail || chosenWorker?.email || '').trim();
     if (!targetEmail) {
-      toast.error("Please enter the worker's email address for Nodemailer dispatch");
+      toast.error(tr("Please enter the worker's email address for Nodemailer dispatch"));
       return;
     }
 
@@ -378,9 +381,9 @@ const Admin = () => {
       const res = await assignWorkerToComplaint(complaintId, selectedWorkerId, targetEmail);
       const emailResult = res.data?.emailResult || res.data?.smsResult;
       if (emailResult?.success) {
-        toast.success(`Assigned to ${chosenWorker?.name || 'Worker'}! Task email sent to ${targetEmail} 📧`, { duration: 6000 });
+        toast.success(tr(`Assigned to ${chosenWorker?.name || 'Worker'}! Task email sent to ${targetEmail} 📧`), { duration: 6000 });
       } else {
-        toast.error(`Assigned, but email failed: ${emailResult?.message || 'Email error'}`, { duration: 7000 });
+        toast.error(tr(`Assigned, but email failed: ${emailResult?.message || 'Email error'}`), { duration: 7000 });
       }
       setAssignModalOpen(false);
       setSelectedComplaintForAssign(null);
@@ -389,7 +392,7 @@ const Admin = () => {
       fetchComplaints();
       fetchWorkersData();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to assign worker");
+      toast.error(tr(err.response?.data?.message || "Failed to assign worker"));
     } finally {
       setAssigningWorker(false);
     }
@@ -420,10 +423,10 @@ const Admin = () => {
 
     try {
       await updateComplaint(id, { status: newStatus });
-      toast.success(`Status updated to ${newStatus}`);
+      toast.success(tr(`Status updated to ${newStatus}`));
       fetchComplaints();
     } catch (err) {
-      toast.error('Failed to update status');
+      toast.error(tr('Failed to update status'));
     }
   };
 
@@ -441,13 +444,13 @@ const Admin = () => {
         let afterImageUrl = '';
         if (resolveFile) {
           setResolveUploading(true);
-          toast.loading('Uploading evidence image...', { id: 'resolve-upload' });
+          toast.loading(tr('Uploading evidence image...'), { id: 'resolve-upload' });
           try {
             const uploadRes = await uploadImage(resolveFile);
             afterImageUrl = uploadRes.data.imageUrl;
-            toast.success('Image uploaded!', { id: 'resolve-upload' });
+            toast.success(tr('Image uploaded!'), { id: 'resolve-upload' });
           } catch (uploadErr) {
-            toast.error('Image upload failed. Resolving without image.', { id: 'resolve-upload' });
+            toast.error(tr('Image upload failed. Resolving without image.'), { id: 'resolve-upload' });
           } finally {
             setResolveUploading(false);
           }
@@ -456,7 +459,7 @@ const Admin = () => {
           status: 'Resolved',
           afterImageUrl: afterImageUrl || '',
         });
-        toast.success('Issue marked as Resolved ✅');
+        toast.success(tr('Issue marked as Resolved ✅'));
         setResolveFile(null);
         setResolvePreview(null);
       } else if (modalType === 'verification') {
@@ -464,12 +467,12 @@ const Admin = () => {
           verificationStatus: modalTarget.newVerification,
           adminRemarks: modalInput || `Verification status overridden to ${modalTarget.newVerification}`
         });
-        toast.success('Verification updated');
+        toast.success(tr('Verification updated'));
       } else if (modalType === 'remark') {
          await updateComplaint(modalTarget.id, {
            adminRemarks: modalInput
          });
-         toast.success('Remark added to timeline!');
+         toast.success(tr('Remark added to timeline!'));
       } else if (modalType === 'flag') {
          const reason = modalInput.trim() || 'Flagged by admin for review';
          await updateComplaint(modalTarget.id, {
@@ -478,12 +481,12 @@ const Admin = () => {
            flagReason: reason,
            adminRemarks: reason,
          });
-         toast.success('Complaint moved to Flagged Queue 🚩');
+         toast.success(tr('Complaint moved to Flagged Queue 🚩'));
       }
       setModalOpen(false);
       fetchComplaints();
     } catch (err) {
-      toast.error('Failed to process modal action');
+      toast.error(tr('Failed to process modal action'));
     }
   };
 
@@ -508,11 +511,11 @@ const Admin = () => {
         flagReason: '',
         adminRemarks: 'Unflagged by admin',
       });
-      toast.success('Complaint removed from Flagged Queue');
+      toast.success(tr('Complaint removed from Flagged Queue'));
       setModalOpen(false);
       fetchComplaints();
     } catch (err) {
-      toast.error('Failed to unflag complaint');
+      toast.error(tr('Failed to unflag complaint'));
     }
   };
 
@@ -542,19 +545,19 @@ const Admin = () => {
   };
 
   const handleDeleteComplaint = async (id) => {
-    if (!window.confirm("Delete this complaint? This cannot be undone.")) return;
+    if (!window.confirm(tr("Delete this complaint? This cannot be undone."))) return;
     try {
       await deleteComplaint(id);
-      toast.success("Complaint deleted successfully");
+      toast.success(tr("Complaint deleted successfully"));
       fetchComplaints();
     } catch (err) {
-      toast.error("Failed to delete complaint");
+      toast.error(tr("Failed to delete complaint"));
     }
   };
 
   // Mark as Spam + update reputation
   const handleMarkSpam = async (complaint) => {
-    if (!window.confirm(`Mark this complaint as SPAM? This will penalize the user's reputation.`)) return;
+    if (!window.confirm(tr(`Mark this complaint as SPAM? This will penalize the user's reputation.`))) return;
     try {
       await updateComplaint(complaint.id || complaint._id, {
         verificationStatus: 'Spam',
@@ -566,10 +569,10 @@ const Admin = () => {
           await updateUserReputation(complaint.userId, 'spam');
         } catch {}
       }
-      toast.success('Complaint marked as spam ⚠️');
+      toast.success(tr('Complaint marked as spam ⚠️'));
       fetchComplaints();
     } catch (err) {
-      toast.error('Failed to mark as spam');
+      toast.error(tr('Failed to mark as spam'));
     }
   };
 
@@ -586,10 +589,10 @@ const Admin = () => {
           await updateUserReputation(complaint.userId, 'valid');
         } catch {}
       }
-      toast.success('Complaint verified ✅');
+      toast.success(tr('Complaint verified ✅'));
       fetchComplaints();
     } catch (err) {
-      toast.error('Failed to verify complaint');
+      toast.error(tr('Failed to verify complaint'));
     }
   };
 
@@ -605,34 +608,34 @@ const Admin = () => {
           await updateUserReputation(complaint.userId, 'rejected');
         } catch {}
       }
-      toast.success('Complaint rejected');
+      toast.success(tr('Complaint rejected'));
       fetchComplaints();
     } catch (err) {
-      toast.error('Failed to reject complaint');
+      toast.error(tr('Failed to reject complaint'));
     }
   };
 
   const handleSendEmail = async (complaint) => {
     let targetEmail = complaint.userEmail;
     if (!targetEmail) {
-      targetEmail = window.prompt("No user email is associated with this complaint. Please enter an email address to send the resolution to:");
+      targetEmail = window.prompt(tr("No user email is associated with this complaint. Please enter an email address to send the resolution to:"));
       if (!targetEmail) return;
     } else {
-      if (!window.confirm(`Send resolution email to ${targetEmail}?`)) return;
+      if (!window.confirm(tr(`Send resolution email to ${targetEmail}?`))) return;
     }
     
-    toast.loading('Sending email...', { id: 'email-toast' });
+    toast.loading(tr('Sending email...'), { id: 'email-toast' });
     try {
       await sendComplaintEmail(complaint.id || complaint._id, { emailType: 'resolved', targetEmail });
-      toast.success(`Email sent successfully to ${targetEmail}!`, { id: 'email-toast' });
+      toast.success(tr(`Email sent successfully to ${targetEmail}!`), { id: 'email-toast' });
     } catch (err) {
-      toast.error('Failed to send email', { id: 'email-toast' });
+      toast.error(tr('Failed to send email'), { id: 'email-toast' });
     }
   };
 
   const downloadPDF = (complaint) => {
     setPrintingComplaint(complaint);
-    toast.loading('Generating PDF...', { id: 'pdf-toast' });
+    toast.loading(tr('Generating PDF...'), { id: 'pdf-toast' });
     
     setTimeout(() => {
       const element = pdfRef.current;
@@ -645,10 +648,10 @@ const Admin = () => {
       };
       
       html2pdf().from(element).set(opt).save().then(() => {
-        toast.success('PDF Downloaded!', { id: 'pdf-toast' });
+        toast.success(tr('PDF Downloaded!'), { id: 'pdf-toast' });
         setPrintingComplaint(null);
       }).catch(err => {
-        toast.error('Failed to generate PDF', { id: 'pdf-toast' });
+        toast.error(tr('Failed to generate PDF'), { id: 'pdf-toast' });
         setPrintingComplaint(null);
       });
     }, 1000);
@@ -672,18 +675,18 @@ const Admin = () => {
 
   const handleBulkStatusChange = async (newStatus) => {
     if (selectedIds.size === 0) return;
-    if (!window.confirm(`Update ${selectedIds.size} complaints to "${newStatus}"?`)) return;
+    if (!window.confirm(tr(`Update ${selectedIds.size} complaints to "${newStatus}"?`))) return;
 
     setBulkActionRunning(true);
-    toast.loading(`Updating ${selectedIds.size} complaints...`, { id: 'bulk-toast' });
+    toast.loading(tr(`Updating ${selectedIds.size} complaints...`), { id: 'bulk-toast' });
     try {
       const ids = Array.from(selectedIds);
       await Promise.all(ids.map(id => updateComplaint(id, { status: newStatus })));
-      toast.success(`Successfully updated ${ids.length} complaints to ${newStatus}`, { id: 'bulk-toast' });
+      toast.success(tr(`Successfully updated ${ids.length} complaints to ${newStatus}`), { id: 'bulk-toast' });
       setSelectedIds(new Set());
       fetchComplaints();
     } catch (err) {
-      toast.error('Failed to update some complaints', { id: 'bulk-toast' });
+      toast.error(tr('Failed to update some complaints'), { id: 'bulk-toast' });
     } finally {
       setBulkActionRunning(false);
     }
@@ -692,7 +695,7 @@ const Admin = () => {
   // --- Export to CSV ---
   const exportToCSV = (complaintList = complaints) => {
     if (!complaintList || complaintList.length === 0) {
-      toast.error('No complaints to export');
+      toast.error(tr('No complaints to export'));
       return;
     }
     const headers = ['Complaint ID', 'Problem Type', 'Severity', 'Status', 'Verification', 'Department', 'Reporter Email', 'Created Date', 'Address'];
@@ -715,33 +718,33 @@ const Admin = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success(`Exported ${complaintList.length} complaints to CSV 📊`);
+    toast.success(tr(`Exported ${complaintList.length} complaints to CSV 📊`));
   };
 
   // --- Users Actions ---
   const handlePromote = async (uid, name) => {
-    if (!window.confirm(`Promote ${name} to Admin?`)) return;
-    try { await promoteUser(uid); toast.success(`${name} is now an Admin`); fetchUsersData(); } catch (err) { toast.error("Failed"); }
+    if (!window.confirm(tr(`Promote ${name} to Admin?`))) return;
+    try { await promoteUser(uid); toast.success(tr(`${name} is now an Admin`)); fetchUsersData(); } catch (err) { toast.error(tr("Failed")); }
   };
   const handleDemote = async (uid, name) => {
-    if (uid === userData?.uid) return toast.error("You cannot demote yourself.");
-    if (!window.confirm(`Demote Admin ${name} to Citizen?`)) return;
-    try { await demoteUser(uid); toast.success(`${name} is now a Citizen`); fetchUsersData(); } catch (err) { toast.error("Failed"); }
+    if (uid === userData?.uid) return toast.error(tr("You cannot demote yourself."));
+    if (!window.confirm(tr(`Demote Admin ${name} to Citizen?`))) return;
+    try { await demoteUser(uid); toast.success(tr(`${name} is now a Citizen`)); fetchUsersData(); } catch (err) { toast.error(tr("Failed")); }
   };
   const handleApproveRequest = async (uid, name) => {
-    try { await approveAdminRequest(uid); toast.success(`${name}'s request approved`); fetchUsersData(); } catch (err) { toast.error('Failed'); }
+    try { await approveAdminRequest(uid); toast.success(tr(`${name}'s request approved`)); fetchUsersData(); } catch (err) { toast.error(tr('Failed')); }
   };
   const handleRejectRequest = async (uid, name) => {
-    try { await rejectAdminRequest(uid); toast.success(`${name}'s request rejected`); fetchUsersData(); } catch (err) { toast.error('Failed'); }
+    try { await rejectAdminRequest(uid); toast.success(tr(`${name}'s request rejected`)); fetchUsersData(); } catch (err) { toast.error(tr('Failed')); }
   };
 
   const handleAdjustReputation = async (uid, action) => {
     try {
       await updateUserReputation(uid, action);
-      toast.success(`Reputation adjusted (${action})`);
+      toast.success(tr(`Reputation adjusted (${action})`));
       fetchUsersData();
     } catch (err) {
-      toast.error('Failed to adjust reputation');
+      toast.error(tr('Failed to adjust reputation'));
     }
   };
 
@@ -1011,7 +1014,7 @@ const Admin = () => {
               <AlertOctagon className="w-4 h-4 text-[#E11D48] shrink-0" />
               <div className="min-w-0">
                 <p className="text-[10px] font-bold text-[#9F1239] uppercase leading-tight">SLA Warning</p>
-                <p className="text-[11px] text-[#E11D48] font-semibold truncate">{agingComplaints.length} tickets &gt; 48h aging</p>
+                <p className="text-[11px] text-[#E11D48] font-semibold truncate">{tr(`${agingComplaints.length} tickets > 48h aging`)}</p>
               </div>
             </div>
           )}
@@ -1143,7 +1146,7 @@ const Admin = () => {
                       <p className="text-xs text-[#64748B]">Operational lifecycle breakdown</p>
                     </div>
                     <span className="text-xs font-semibold px-2.5 py-1 bg-[#F0F9FF] text-[#0284C7] rounded-full border border-[#BAE6FD]">
-                      {complaints.length} Total
+                      {tr(`${complaints.length} Total`)}
                     </span>
                   </div>
                   
@@ -1166,6 +1169,7 @@ const Admin = () => {
                           ))}
                         </Pie>
                         <RechartsTooltip 
+                          formatter={(value, name) => [value, tr(name)]}
                           contentStyle={{ 
                             backgroundColor: '#FFFFFF', 
                             border: '1px solid #E2E8F0', 
@@ -1210,7 +1214,7 @@ const Admin = () => {
                       <p className="text-xs text-[#64748B]">Triage breakdown by urgency</p>
                     </div>
                     <span className="text-xs font-semibold px-2.5 py-1 bg-[#FFF1F2] text-[#E11D48] rounded-full border border-[#FECDD3]">
-                      {priorityCounts[0].value} High Urgency
+                      {tr(`${priorityCounts[0].value} High Urgency`)}
                     </span>
                   </div>
 
@@ -1220,6 +1224,7 @@ const Admin = () => {
                         <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
                         <XAxis 
                           dataKey="name" 
+                          tickFormatter={tr}
                           stroke="#94A3B8" 
                           tick={{ fontSize: 12, fontWeight: 600, fill: '#64748B' }} 
                         />
@@ -1230,6 +1235,8 @@ const Admin = () => {
                         />
                         <RechartsTooltip 
                           cursor={{ fill: '#F8FAFC' }}
+                          labelFormatter={tr}
+                          formatter={(value, name) => [value, tr(name === 'value' ? 'Complaints' : name)]}
                           contentStyle={{ 
                             backgroundColor: '#FFFFFF', 
                             border: '1px solid #E2E8F0', 
@@ -1296,7 +1303,7 @@ const Admin = () => {
                       <span>Export CSV</span>
                     </button>
                     <span className="px-3 py-1.5 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
-                      {filteredComplaints.length} of {complaints.length} issues
+                      {tr(`${filteredComplaints.length} of ${complaints.length} issues`)}
                     </span>
                   </div>
                 </div>
@@ -1647,7 +1654,7 @@ const Admin = () => {
                     <div className="flex items-center gap-2 pr-3 border-r border-white/20">
                       <CheckCheck className="w-4 h-4 text-sky-400" />
                       <span className="text-xs font-bold whitespace-nowrap">
-                        {selectedIds.size} {selectedIds.size === 1 ? 'ticket' : 'tickets'} selected
+                        {tr(`${selectedIds.size} ${selectedIds.size === 1 ? 'ticket' : 'tickets'} selected`)}
                       </span>
                     </div>
 
@@ -1736,7 +1743,7 @@ const Admin = () => {
                           </div>
                         </div>
                         <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#F0F9FF] text-[#0284C7] border border-[#BAE6FD]">
-                          {d.total} {d.total === 1 ? 'ticket' : 'tickets'}
+                          {tr(`${d.total} ${d.total === 1 ? 'ticket' : 'tickets'}`)}
                         </span>
                       </div>
 
@@ -1785,7 +1792,7 @@ const Admin = () => {
                       }}
                       className="mt-5 w-full py-2.5 rounded-xl bg-[#F8FAFC] hover:bg-[#F0F9FF] text-[#0284C7] border border-[#E2E8F0] hover:border-[#BAE6FD] text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
                     >
-                      <span>Filter Tickets ({d.total})</span>
+                      <span>{tr(`Filter Tickets (${d.total})`)}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -1946,7 +1953,7 @@ const Admin = () => {
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className="text-[#475569] font-medium">{w.age} yrs • <span className="font-bold text-[#0F172A]">{w.city}</span></span>
+                          <span className="text-[#475569] font-medium">{tr(`${w.age} yrs`)} • <span className="font-bold text-[#0F172A]">{w.city}</span></span>
                         </td>
                         <td className="py-3.5 px-4 text-center">
                           <select
@@ -2009,10 +2016,10 @@ const Admin = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs px-3 py-1 rounded-full bg-[#FFF7ED] text-[#EA580C] font-bold border border-[#FFEDD5]">
-                    {flaggedComplaints.length} Suspicious
+                    {tr(`${flaggedComplaints.length} Suspicious`)}
                   </span>
                   <span className="text-xs px-3 py-1 rounded-full bg-[#FFF1F2] text-[#E11D48] font-bold border border-[#FECDD3]">
-                    {spamComplaints.length} Spam
+                    {tr(`${spamComplaints.length} Spam`)}
                   </span>
                 </div>
               </div>
@@ -2048,7 +2055,7 @@ const Admin = () => {
                             <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold ${
                               c.severity === 'High' ? 'bg-[#FFF1F2] text-[#E11D48]' : 'bg-[#FFF7ED] text-[#EA580C]'
                             }`}>
-                              {c.severity} Priority
+                              {tr(`${c.severity} Priority`)}
                             </span>
                           </div>
 
@@ -2163,10 +2170,10 @@ const Admin = () => {
                     {mapHighPriorityOnly ? '⚠️ High Priority Only' : 'Show All Priorities'}
                   </button>
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A]">
-                    {statusCounts[0].value} Pending
+                    {tr(`${statusCounts[0].value} Pending`)}
                   </span>
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F0FDF4] text-[#16A34A] border border-[#BBF7D0]">
-                    {statusCounts[2].value} Resolved
+                    {tr(`${statusCounts[2].value} Resolved`)}
                   </span>
                 </div>
               </div>
@@ -2271,7 +2278,7 @@ const Admin = () => {
                 <div className="bg-[#FFF1F2] border border-[#FECDD3] rounded-2xl p-6">
                   <h3 className="text-sm font-bold text-[#9F1239] mb-3 flex items-center">
                     <Shield className="w-4 h-4 text-[#E11D48] mr-2" /> 
-                    Pending Admin Elevation Requests ({adminRequests.length})
+                    {tr(`Pending Admin Elevation Requests (${adminRequests.length})`)}
                   </h3>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {adminRequests.map((req) => (
@@ -2344,7 +2351,7 @@ const Admin = () => {
                           </td>
                           <td className="py-3.5 px-4 text-center">
                             <span className={`inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border ${repColor}`}>
-                              {repTier} ({rep}pts)
+                              {tr(repTier)} ({tr(`${rep}pts`)})
                             </span>
                           </td>
                           <td className="py-3.5 px-6 text-right">
@@ -2635,7 +2642,7 @@ const Admin = () => {
                   {modalTarget?.translatedLetter && (
                     <div className="mt-5 pt-5 border-t border-[#E2E8F0]">
                       <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider mb-2">
-                        Translated Letter ({modalTarget?.language})
+                        {tr(`Translated Letter (${modalTarget?.language})`)}
                       </p>
                       <div className="text-[#334155] whitespace-pre-wrap text-xs leading-relaxed font-serif">
                         {modalTarget?.translatedLetter}
@@ -2933,9 +2940,9 @@ const Admin = () => {
                     <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-mono">Nodemailer</span>
                   </div>
                   <div className="p-2.5 bg-white rounded-lg border border-blue-100 font-mono text-[11px] text-slate-700 leading-relaxed shadow-xs">
-                    Subject: New Task Assigned (#{formatComplaintId(selectedComplaintForAssign)}): {selectedComplaintForAssign?.problemType || 'Civic Issue'} [{selectedComplaintForAssign?.severity || 'Medium'}]<br />
-                    Location: {(selectedComplaintForAssign?.location?.address || selectedComplaintForAssign?.locationAddress || 'Field Location').slice(0, 45)}<br />
-                    Includes: Google Maps link + Evidence photo
+                    {tr(`Subject: New Task Assigned (#${formatComplaintId(selectedComplaintForAssign)}):`)} {tr(selectedComplaintForAssign?.problemType || 'Civic Issue')} [{tr(selectedComplaintForAssign?.severity || 'Medium')}]<br />
+                    {tr('Location:')} {(selectedComplaintForAssign?.location?.address || selectedComplaintForAssign?.locationAddress || tr('Field Location')).slice(0, 45)}<br />
+                    {tr('Includes: Google Maps link + Evidence photo')}
                   </div>
                   <p className="text-[10px] text-blue-600/80">
                     {selectedWorkerId ? (
@@ -2961,7 +2968,7 @@ const Admin = () => {
                       const w = workers.find(item => (item._id || item.id) === selectedWorkerId);
                       const cleanPhone = String(w?.phone || '').replace(/[^0-9]/g, '').slice(-10);
                       if (cleanPhone.length !== 10) {
-                        toast.error('No phone number registered for this worker');
+                        toast.error(tr('No phone number registered for this worker'));
                         return;
                       }
                       const msg = `*CIVIC ALERT: New Task Assigned*\n\n` +
