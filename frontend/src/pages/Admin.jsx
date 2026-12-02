@@ -9,7 +9,7 @@ import {
   Camera, UploadCloud, Image as ImageIcon, RefreshCw, Eye, ArrowUpRight,
   SlidersHorizontal, CheckSquare, Square, AlertCircle, Building2,
   Briefcase, History, DownloadCloud, ArrowRight, ExternalLink, Award,
-  AlertOctagon, CheckCheck, ListFilter, HardHat, Phone, Send, UserCheck, Plus, PhoneCall
+  AlertOctagon, CheckCheck, ListFilter, HardHat, Phone, Send, UserCheck, Plus, PhoneCall, Flag
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -459,11 +459,49 @@ const Admin = () => {
            adminRemarks: modalInput
          });
          toast.success('Remark added to timeline!');
+      } else if (modalType === 'flag') {
+         const reason = modalInput.trim() || 'Flagged by admin for review';
+         await updateComplaint(modalTarget.id, {
+           spamStatus: 'flagged',
+           verificationStatus: 'Suspicious',
+           flagReason: reason,
+           adminRemarks: reason,
+         });
+         toast.success('Complaint moved to Flagged Queue 🚩');
       }
       setModalOpen(false);
       fetchComplaints();
     } catch (err) {
       toast.error('Failed to process modal action');
+    }
+  };
+
+  const openFlagModal = (c) => {
+    const alreadyFlagged = c.spamStatus === 'flagged' || c.verificationStatus === 'Suspicious';
+    setModalTarget({
+      id: c.id || c._id,
+      problemType: c.problemType,
+      alreadyFlagged,
+    });
+    setModalType('flag');
+    setModalInput(c.flagReason || '');
+    setModalOpen(true);
+  };
+
+  const handleUnflagComplaint = async () => {
+    if (!modalTarget?.id) return;
+    try {
+      await updateComplaint(modalTarget.id, {
+        spamStatus: 'clean',
+        verificationStatus: 'Pending',
+        flagReason: '',
+        adminRemarks: 'Unflagged by admin',
+      });
+      toast.success('Complaint removed from Flagged Queue');
+      setModalOpen(false);
+      fetchComplaints();
+    } catch (err) {
+      toast.error('Failed to unflag complaint');
     }
   };
 
@@ -509,6 +547,7 @@ const Admin = () => {
     try {
       await updateComplaint(complaint.id || complaint._id, {
         verificationStatus: 'Spam',
+        spamStatus: 'spam',
         adminRemarks: 'Marked as spam by admin'
       });
       if (complaint.userId && complaint.userId !== 'anonymous') {
@@ -1332,7 +1371,7 @@ const Admin = () => {
                         <th className="py-3.5 px-4 text-center w-36">AI Validation</th>
                         <th className="py-3.5 px-4 text-center w-40">Status</th>
                         <th className="py-3.5 px-4 text-center w-32">Department</th>
-                        <th className="py-3.5 px-6 text-right w-44">Actions</th>
+                        <th className="py-3.5 px-6 text-right w-52">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#F1F5F9] text-xs">
@@ -1347,6 +1386,7 @@ const Admin = () => {
                       ) : filteredComplaints.map((c) => {
                         const isSelected = selectedIds.has(c.id || c._id);
                         const isAging = c.status !== 'Resolved' && (now - new Date(c.createdAt).getTime()) > (48 * 3600 * 1000);
+                        const isFlagged = c.spamStatus === 'flagged' || c.verificationStatus === 'Suspicious';
                         const deptName = c.department || getDepartment(c.problemType);
                         const deptMeta = DEPT_META[deptName] || DEPT_META['General Municipal Department'];
 
@@ -1388,6 +1428,11 @@ const Admin = () => {
                                     {isAging && (
                                       <span className="text-[9px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold border border-rose-200" title="Ticket unresolved over 48 hours">
                                         &gt;48h
+                                      </span>
+                                    )}
+                                    {isFlagged && (
+                                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold border border-amber-300" title={c.flagReason || 'In Flagged Queue'}>
+                                        FLAGGED
                                       </span>
                                     )}
                                   </div>
@@ -1505,6 +1550,17 @@ const Admin = () => {
                                   title={c.assignedWorkerName ? `Assigned to ${c.assignedWorkerName} (+91 ${c.assignedWorkerPhone}) - Click to Reassign` : "Assign Worker & Dispatch SMS"}
                                 >
                                   <HardHat className="w-3.5 h-3.5" />
+                                </button>
+                                <button 
+                                  onClick={(e) => { e.stopPropagation(); openFlagModal(c); }} 
+                                  className={`p-2 border rounded-xl transition-all cursor-pointer shadow-2xs ${
+                                    isFlagged
+                                      ? 'bg-[#EA580C] text-white border-[#EA580C] hover:bg-[#C2410C]'
+                                      : 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A] hover:bg-[#D97706] hover:text-white'
+                                  }`}
+                                  title={isFlagged ? "Flagged in Queue (Click to edit or unflag)" : "Flag Complaint (Move to Flagged Queue)"}
+                                >
+                                  <Flag className="w-3.5 h-3.5" />
                                 </button>
                                 <button 
                                   onClick={(e) => { e.stopPropagation(); handleSendEmail(c); }} 
@@ -2400,6 +2456,7 @@ const Admin = () => {
                   {modalType === 'verification' && 'Override Verification Status'}
                   {modalType === 'remark' && 'Add Timeline Remark'}
                   {modalType === 'letter' && 'Official Complaint Letter'}
+                  {modalType === 'flag' && (modalTarget?.alreadyFlagged ? 'Manage Flagged Complaint' : 'Flag Complaint to Queue')}
                 </h3>
                 <button 
                   onClick={() => setModalOpen(false)} 
@@ -2500,6 +2557,21 @@ const Admin = () => {
                 </>
               )}
 
+              {/* FLAG COMPLAINT CONTENT */}
+              {modalType === 'flag' && (
+                <>
+                  <p className="text-xs text-[#64748B]">
+                    Flagging <b>{modalTarget?.problemType || 'this complaint'}</b> moves it to the <b>Flagged Queue</b> for moderation and anomaly review.
+                  </p>
+                  <textarea 
+                    value={modalInput} 
+                    onChange={(e) => setModalInput(e.target.value)} 
+                    placeholder="Enter flag reason (optional, e.g., Suspected duplicate, unclear photo, wrong location)..." 
+                    className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20 resize-none h-24" 
+                  />
+                </>
+              )}
+
               {/* LETTER CONTENT */}
               {modalType === 'letter' && (
                 <div className="bg-[#F8FAFC] p-5 rounded-xl border border-[#E2E8F0] max-h-[55vh] overflow-y-auto">
@@ -2529,13 +2601,29 @@ const Admin = () => {
                     Cancel
                   </button>
                 )}
+                {modalType === 'flag' && modalTarget?.alreadyFlagged && (
+                  <button 
+                    onClick={handleUnflagComplaint} 
+                    className="flex-1 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Unflag
+                  </button>
+                )}
                 {modalType !== 'letter' ? (
                   <button 
                     onClick={submitModal} 
                     disabled={resolveUploading}
-                    className="flex-1 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                    className={`flex-1 py-2.5 rounded-xl text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${
+                      modalType === 'flag'
+                        ? 'bg-[#D97706] hover:bg-[#B45309]'
+                        : 'bg-[#0284C7] hover:bg-[#0369A1]'
+                    }`}
                   >
-                    {resolveUploading ? 'Uploading...' : 'Confirm'}
+                    {resolveUploading
+                      ? 'Uploading...'
+                      : modalType === 'flag'
+                        ? (modalTarget?.alreadyFlagged ? 'Update Flag' : 'Flag Complaint')
+                        : 'Confirm'}
                   </button>
                 ) : (
                   <button 
