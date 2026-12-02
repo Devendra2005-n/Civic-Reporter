@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, useInView, animate } from 'framer-motion';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import html2pdf from 'html2pdf.js';
 import toast from 'react-hot-toast';
 import { GoogleMap, InfoWindowF } from '@react-google-maps/api';
-import { useSharedGoogleMaps } from '../config/googleMaps';
+import { useSharedGoogleMaps, getComplaintCoords, getHotspotCluster, focusMapOnHotspot } from '../config/googleMaps';
 import AdvancedMarker from '../components/AdvancedMarker';
 import { getComplaints, editComplaint, deleteComplaint } from '../services/api';
 import ComplaintCard from '../components/ComplaintCard';
@@ -19,7 +19,6 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 
 const mapContainerStyle = { width: '100%', height: '100%', borderRadius: '12px' };
-const defaultCenter = { lat: 28.6139, lng: 77.2090 };
 
 // Animated Counter Component
 const AnimatedCounter = ({ value, duration = 1.5 }) => {
@@ -236,19 +235,33 @@ const Dashboard = () => {
   const garbageCount = getCategoryCount('garbage') || getCategoryCount('waste');
   const waterCount = getCategoryCount('water') || getCategoryCount('leak') || getCategoryCount('drain');
 
-  const onMapLoad = useCallback((map) => {
-    if (filtered.length > 0 && window.google) {
-      const bounds = new window.google.maps.LatLngBounds();
-      filtered.forEach(c => {
-        if (c.location && c.location.lat && c.location.lng) {
-          bounds.extend({ lat: c.location.lat, lng: c.location.lng });
-        }
-      });
-      if (!bounds.isEmpty()) {
-        map.fitBounds(bounds, { padding: 50 });
-      }
+  const hotspot = useMemo(() => getHotspotCluster(filtered), [filtered]);
+  const mapCoordsKey = useMemo(
+    () =>
+      filtered
+        .map((c) => {
+          const coords = getComplaintCoords(c);
+          return `${c._id || c.id || ''}:${coords ? `${coords.lat},${coords.lng}` : ''}`;
+        })
+        .join('|'),
+    [filtered]
+  );
+
+  useEffect(() => {
+    if (mapInstance && filtered.length > 0) {
+      focusMapOnHotspot(mapInstance, filtered);
     }
-  }, [filtered]);
+  }, [mapInstance, mapCoordsKey, filtered]);
+
+  const onMapLoad = useCallback(
+    (map) => {
+      setMapInstance(map);
+      if (filtered.length > 0) {
+        focusMapOnHotspot(map, filtered);
+      }
+    },
+    [filtered]
+  );
 
   return (
     <div className="min-h-screen bg-[#F9FAFB] text-[#334155] pt-6 sm:pt-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-16">
@@ -489,14 +502,14 @@ const Dashboard = () => {
               <div className="w-full h-full flex items-center justify-center text-xs text-[#6B7280]">
                 Map preview unavailable.
               </div>
-            ) : !isLoaded ? (
+            ) : !isLoaded || loading ? (
               <div className="w-full h-full flex items-center justify-center text-xs text-[#6B7280]">
                 Loading map...
               </div>
             ) : (
               <GoogleMap
                 mapContainerStyle={mapContainerStyle}
-                center={defaultCenter}
+                center={hotspot.center}
                 zoom={12}
                 options={{
                   disableDefaultUI: true,
@@ -504,29 +517,32 @@ const Dashboard = () => {
                   gestureHandling: 'cooperative',
                   mapId: 'civic_map',
                 }}
-                onLoad={(map) => { setMapInstance(map); onMapLoad(map); }}
+                onLoad={onMapLoad}
+                onUnmount={() => setMapInstance(null)}
               >
                 {mapInstance && filtered.map(c => {
+                  const coords = getComplaintCoords(c);
+                  if (!coords) return null;
                   const getMarkerIcon = (complaint) => {
                     if (complaint.status === 'Resolved') return 'http://maps.google.com/mapfiles/ms/icons/green-dot.png';
                     if (complaint.severity === 'High') return 'http://maps.google.com/mapfiles/ms/icons/red-dot.png';
                     return 'http://maps.google.com/mapfiles/ms/icons/blue-dot.png';
                   };
                   
-                  return c.location && c.location.lat && (
+                  return (
                     <AdvancedMarker
                       key={c._id || c.id}
                       map={mapInstance}
-                      position={{ lat: c.location.lat, lng: c.location.lng }}
+                      position={coords}
                       icon={getMarkerIcon(c)}
                       onClick={() => setSelectedMarker(c)}
                     />
                   );
                 })}
 
-                {selectedMarker && selectedMarker.location?.lat != null && selectedMarker.location?.lng != null && (
+                {selectedMarker && getComplaintCoords(selectedMarker) && (
                   <InfoWindowF
-                    position={{ lat: selectedMarker.location.lat, lng: selectedMarker.location.lng }}
+                    position={getComplaintCoords(selectedMarker)}
                     onCloseClick={() => setSelectedMarker(null)}
                   >
                     <div className="p-1 min-w-[150px] text-[#0F172A] font-sans">

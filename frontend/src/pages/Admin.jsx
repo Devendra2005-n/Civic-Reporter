@@ -18,7 +18,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid 
 } from 'recharts';
 import { GoogleMap, InfoWindowF } from '@react-google-maps/api';
-import { useSharedGoogleMaps } from '../config/googleMaps';
+import { useSharedGoogleMaps, getComplaintCoords, getHotspotCluster, focusMapOnHotspot } from '../config/googleMaps';
 import AdvancedMarker from '../components/AdvancedMarker';
 import html2pdf from 'html2pdf.js';
 import PDFReport from '../components/Admin/PDFReport';
@@ -173,7 +173,6 @@ const StatCard = ({ value, label, subtext, icon: Icon, variant = 'blue', trend =
 
 // Map container configuration
 const mapContainerStyle = { width: '100%', height: '100%', borderRadius: '1rem' };
-const defaultCenter = { lat: 28.6139, lng: 77.2090 };
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -883,6 +882,29 @@ const Admin = () => {
     const matchesQuery = !query || log.ticketCode.toLowerCase().includes(query) || log.title.toLowerCase().includes(query) || log.details.toLowerCase().includes(query);
     return matchesType && matchesQuery;
   });
+
+  const mapComplaints = useMemo(
+    () => complaints.filter(c => !mapHighPriorityOnly || c.severity === 'High'),
+    [complaints, mapHighPriorityOnly]
+  );
+
+  const adminHotspot = useMemo(() => getHotspotCluster(mapComplaints), [mapComplaints]);
+  const adminMapCoordsKey = useMemo(
+    () =>
+      mapComplaints
+        .map((c) => {
+          const coords = getComplaintCoords(c);
+          return `${c._id || c.id || ''}:${coords ? `${coords.lat},${coords.lng}` : ''}`;
+        })
+        .join('|'),
+    [mapComplaints]
+  );
+
+  useEffect(() => {
+    if (adminMapInstance && mapComplaints.length > 0) {
+      focusMapOnHotspot(adminMapInstance, mapComplaints);
+    }
+  }, [adminMapInstance, adminMapCoordsKey, mapComplaints]);
 
   if (loadingComplaints) {
     return (
@@ -2134,28 +2156,33 @@ const Admin = () => {
                 ) : (
                   <GoogleMap
                     mapContainerStyle={mapContainerStyle}
-                    center={defaultCenter}
-                    zoom={11}
+                    center={adminHotspot.center}
+                    zoom={12}
                     options={{ disableDefaultUI: false, mapId: 'civic_map' }}
-                    onLoad={(map) => setAdminMapInstance(map)}
+                    onLoad={(map) => {
+                      setAdminMapInstance(map);
+                      if (mapComplaints.length > 0) {
+                        focusMapOnHotspot(map, mapComplaints);
+                      }
+                    }}
+                    onUnmount={() => setAdminMapInstance(null)}
                   >
-                    {adminMapInstance && complaints
-                      .filter(c => !mapHighPriorityOnly || c.severity === 'High')
-                      .map(c => {
-                        if (!c.location || !c.location.lat) return null;
-                        return (
-                          <AdvancedMarker
-                            key={c.id || c._id}
-                            map={adminMapInstance}
-                            position={{ lat: c.location.lat, lng: c.location.lng }}
-                            onClick={() => setSelectedMapMarker(c)}
-                          />
-                        );
-                      })}
+                    {adminMapInstance && mapComplaints.map(c => {
+                      const coords = getComplaintCoords(c);
+                      if (!coords) return null;
+                      return (
+                        <AdvancedMarker
+                          key={c.id || c._id}
+                          map={adminMapInstance}
+                          position={coords}
+                          onClick={() => setSelectedMapMarker(c)}
+                        />
+                      );
+                    })}
 
-                    {selectedMapMarker && selectedMapMarker.location?.lat != null && selectedMapMarker.location?.lng != null && (
+                    {selectedMapMarker && getComplaintCoords(selectedMapMarker) && (
                       <InfoWindowF
-                        position={{ lat: selectedMapMarker.location.lat, lng: selectedMapMarker.location.lng }}
+                        position={getComplaintCoords(selectedMapMarker)}
                         onCloseClick={() => setSelectedMapMarker(null)}
                       >
                         <div className="p-2 max-w-[220px] text-[#0F172A]">
