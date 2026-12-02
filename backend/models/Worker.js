@@ -9,8 +9,14 @@ const workerSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
-      required: [true, "Phone number is required for SMS assignment"],
+      required: [true, "Phone number is required"],
       trim: true,
+    },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: "",
     },
     department: {
       type: String,

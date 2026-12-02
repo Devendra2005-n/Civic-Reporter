@@ -223,13 +223,14 @@ const Admin = () => {
   const resolveCameraRef = useRef(null);
   const [copiedId, setCopiedId] = useState(null);
 
-  // Field Workers & SMS Assignment State
+  // Field Workers & Email Assignment State
   const [workers, setWorkers] = useState([]);
   const [loadingWorkers, setLoadingWorkers] = useState(false);
   const [workerModalOpen, setWorkerModalOpen] = useState(false);
   const [newWorkerData, setNewWorkerData] = useState({
     name: '',
     phone: '',
+    email: '',
     department: 'Roads & Potholes',
     age: '',
     city: '',
@@ -242,6 +243,7 @@ const Admin = () => {
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [selectedComplaintForAssign, setSelectedComplaintForAssign] = useState(null);
   const [selectedWorkerId, setSelectedWorkerId] = useState('');
+  const [assignWorkerEmail, setAssignWorkerEmail] = useState('');
   const [assigningWorker, setAssigningWorker] = useState(false);
 
   const severityValue = { High: 3, Medium: 2, Low: 1 };
@@ -304,8 +306,8 @@ const Admin = () => {
 
   const handleCreateWorker = async (e) => {
     e.preventDefault();
-    if (!newWorkerData.name || !newWorkerData.phone || !newWorkerData.city || !newWorkerData.age) {
-      toast.error("Please fill all worker details");
+    if (!newWorkerData.name || !newWorkerData.phone || !newWorkerData.email || !newWorkerData.city || !newWorkerData.age) {
+      toast.error("Please fill all worker details including email");
       return;
     }
     setSubmittingWorker(true);
@@ -316,6 +318,7 @@ const Admin = () => {
       setNewWorkerData({
         name: '',
         phone: '',
+        email: '',
         department: 'Roads & Potholes',
         age: '',
         city: '',
@@ -352,6 +355,7 @@ const Admin = () => {
   const handleOpenAssignModal = (complaint) => {
     setSelectedComplaintForAssign(complaint);
     setSelectedWorkerId('');
+    setAssignWorkerEmail('');
     setAssignModalOpen(true);
   };
 
@@ -361,19 +365,27 @@ const Admin = () => {
       toast.error("Please select a worker to assign");
       return;
     }
+    const chosenWorker = workers.find(w => (w._id || w.id) === selectedWorkerId);
+    const targetEmail = (assignWorkerEmail || chosenWorker?.email || '').trim();
+    if (!targetEmail) {
+      toast.error("Please enter the worker's email address for Nodemailer dispatch");
+      return;
+    }
+
     setAssigningWorker(true);
     const complaintId = selectedComplaintForAssign.id || selectedComplaintForAssign._id;
     try {
-      const res = await assignWorkerToComplaint(complaintId, selectedWorkerId);
-      const chosenWorker = workers.find(w => (w._id || w.id) === selectedWorkerId);
-      if (res.data?.smsResult?.success) {
-        toast.success(`Assigned to ${chosenWorker?.name || 'Worker'}! SMS alert dispatched 📱`, { duration: 6000 });
+      const res = await assignWorkerToComplaint(complaintId, selectedWorkerId, targetEmail);
+      const emailResult = res.data?.emailResult || res.data?.smsResult;
+      if (emailResult?.success) {
+        toast.success(`Assigned to ${chosenWorker?.name || 'Worker'}! Task email sent to ${targetEmail} 📧`, { duration: 6000 });
       } else {
-        toast.error(`Assigned, but SMS failed: ${res.data?.smsResult?.message || 'Gateway error'}`, { duration: 7000 });
+        toast.error(`Assigned, but email failed: ${emailResult?.message || 'Email error'}`, { duration: 7000 });
       }
       setAssignModalOpen(false);
       setSelectedComplaintForAssign(null);
       setSelectedWorkerId('');
+      setAssignWorkerEmail('');
       fetchComplaints();
       fetchWorkersData();
     } catch (err) {
@@ -868,9 +880,10 @@ const Admin = () => {
   const filteredWorkers = workers.filter(w => {
     const nameStr = String(w.name || '').toLowerCase();
     const phoneStr = String(w.phone || '');
+    const emailStr = String(w.email || '').toLowerCase();
     const cityStr = String(w.city || '').toLowerCase();
     const query = workerSearchQuery.toLowerCase();
-    const matchesSearch = !query || nameStr.includes(query) || phoneStr.includes(query) || cityStr.includes(query);
+    const matchesSearch = !query || nameStr.includes(query) || phoneStr.includes(query) || emailStr.includes(query) || cityStr.includes(query);
     const matchesDept = workerFilterDept === 'All' || w.department === workerFilterDept;
     return matchesSearch && matchesDept;
   });
@@ -1797,9 +1810,9 @@ const Admin = () => {
                     <span className="p-2 bg-[#EEF2FF] text-[#4F46E5] rounded-xl border border-[#C7D2FE]">
                       <HardHat className="w-5 h-5" />
                     </span>
-                    <h2 className="text-xl font-extrabold text-[#0F172A] tracking-tight">Field Force & SMS Dispatch</h2>
+                    <h2 className="text-xl font-extrabold text-[#0F172A] tracking-tight">Field Force & Email Dispatch</h2>
                   </div>
-                  <p className="text-xs text-[#64748B] mt-1">Register municipal field staff and assign complaints with instant SMS alerts directly to their mobile phones.</p>
+                  <p className="text-xs text-[#64748B] mt-1">Register municipal field staff and assign complaints with instant email notifications via Nodemailer.</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -1838,7 +1851,7 @@ const Admin = () => {
                   <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
-                    placeholder="Search by worker name, phone, city..."
+                    placeholder="Search by worker name, email, phone, city..."
                     value={workerSearchQuery}
                     onChange={(e) => setWorkerSearchQuery(e.target.value)}
                     className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl pl-9 pr-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#4F46E5]"
@@ -1868,7 +1881,7 @@ const Admin = () => {
                     <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-bold uppercase tracking-wider">
                       <th className="py-3.5 px-6 font-semibold">Worker Name</th>
                       <th className="py-3.5 px-4 font-semibold">Department</th>
-                      <th className="py-3.5 px-4 font-semibold">Mobile (SMS Dispatch)</th>
+                      <th className="py-3.5 px-4 font-semibold">Contact & Email Dispatch</th>
                       <th className="py-3.5 px-4 font-semibold">Age & City</th>
                       <th className="py-3.5 px-4 font-semibold text-center">Status</th>
                       <th className="py-3.5 px-4 font-semibold text-center">Active Tasks</th>
@@ -1885,7 +1898,7 @@ const Admin = () => {
                         <td colSpan="7" className="p-10 text-center">
                           <HardHat className="w-10 h-10 text-[#CBD5E1] mx-auto mb-2" />
                           <p className="text-sm font-bold text-[#0F172A]">No field workers found</p>
-                          <p className="text-xs text-[#94A3B8] mt-1">Register municipal field staff to enable SMS-based task dispatch.</p>
+                          <p className="text-xs text-[#94A3B8] mt-1">Register municipal field staff to enable email-based task dispatch.</p>
                           <button
                             onClick={() => setWorkerModalOpen(true)}
                             className="mt-4 px-4 py-2 bg-[#EEF2FF] text-[#4F46E5] hover:bg-[#4F46E5] hover:text-white rounded-xl text-xs font-bold transition cursor-pointer"
@@ -1913,10 +1926,20 @@ const Admin = () => {
                           </span>
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className="inline-flex items-center gap-1 font-mono text-xs text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1 rounded-lg font-bold">
-                            <Phone className="w-3 h-3 text-[#16A34A]" />
-                            +91 {w.phone}
-                          </span>
+                          <div className="flex flex-col gap-1">
+                            <span className="inline-flex items-center gap-1 font-mono text-xs text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-0.5 rounded-lg font-bold w-fit">
+                              <Phone className="w-3 h-3 text-[#16A34A]" />
+                              +91 {w.phone}
+                            </span>
+                            {w.email ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] text-[#0284C7] font-medium">
+                                <Mail className="w-3 h-3 shrink-0" />
+                                <span className="truncate max-w-[180px]">{w.email}</span>
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-amber-600 font-medium">No email added</span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3.5 px-4">
                           <span className="text-[#475569] font-medium">{w.age} yrs • <span className="font-bold text-[#0F172A]">{w.city}</span></span>
@@ -2687,7 +2710,7 @@ const Admin = () => {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-800">Register Field Worker</h3>
-                  <p className="text-xs text-slate-500">Add an on-ground technician to receive task assignments via SMS.</p>
+                  <p className="text-xs text-slate-500">Add an on-ground technician to receive task assignments via Email.</p>
                 </div>
               </div>
 
@@ -2705,7 +2728,7 @@ const Admin = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number (For SMS Alerts)</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
                   <div className="flex items-center">
                     <span className="px-3 py-2 bg-slate-100 text-slate-600 text-xs font-medium border border-r-0 border-slate-200 rounded-l-xl">
                       +91
@@ -2719,7 +2742,19 @@ const Admin = () => {
                       className="w-full px-3.5 py-2 text-xs rounded-r-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
                     />
                   </div>
-                  <span className="text-[10px] text-slate-400 mt-1 block">SMS notifications will be dispatched directly to this mobile number.</span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address (For Assignment Alerts)</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="worker@example.com"
+                    value={newWorkerData.email}
+                    onChange={(e) => setNewWorkerData({ ...newWorkerData, email: e.target.value })}
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-1 block">Task assignment notifications will be emailed automatically via Nodemailer.</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -2731,11 +2766,11 @@ const Admin = () => {
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-white"
                     >
                       <option value="Roads & Potholes">Roads & Potholes</option>
-                      <option value="Solid Waste Management">Solid Waste</option>
-                      <option value="Electricity & Lighting">Electricity</option>
-                      <option value="Water Supply & Drainage">Water & Drainage</option>
-                      <option value="Public Transport">Public Transport</option>
-                      <option value="General Maintenance">General</option>
+                      <option value="Solid Waste Management">Solid Waste Management</option>
+                      <option value="Street Lighting & Electrical">Street Lighting & Electrical</option>
+                      <option value="Water & Sewage">Water & Sewage</option>
+                      <option value="Parks & Public Amenities">Parks & Public Amenities</option>
+                      <option value="General Municipal Department">General Municipal Department</option>
                     </select>
                   </div>
                   <div>
@@ -2810,11 +2845,11 @@ const Admin = () => {
             >
               <div className="flex items-center space-x-3 mb-4">
                 <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-                  <PhoneCall className="w-5 h-5" />
+                  <Mail className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-800">Assign Worker & Dispatch SMS</h3>
-                  <p className="text-xs text-slate-500">Assign on-ground worker and send instant SMS alert to their phone.</p>
+                  <h3 className="text-base font-bold text-slate-800">Assign Worker & Dispatch Email</h3>
+                  <p className="text-xs text-slate-500">Assign on-ground worker and send automatic task details via Nodemailer.</p>
                 </div>
               </div>
 
@@ -2822,14 +2857,14 @@ const Admin = () => {
                 <div className="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
                   <div className="flex justify-between items-center">
                     <span className="font-bold text-slate-800">
-                      #{selectedComplaintForAssign.complaintId || selectedComplaintForAssign._id?.slice(-6)}: {selectedComplaintForAssign.title}
+                      #{formatComplaintId(selectedComplaintForAssign)}: {selectedComplaintForAssign.problemType || 'Civic Issue'}
                     </span>
                     <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">
-                      {selectedComplaintForAssign.category}
+                      {selectedComplaintForAssign.department || getDepartment(selectedComplaintForAssign.problemType)}
                     </span>
                   </div>
                   <div className="text-slate-500 text-[11px] truncate">
-                    📍 {selectedComplaintForAssign.location?.address || 'Location coordinates specified'}
+                    📍 {selectedComplaintForAssign.location?.address || selectedComplaintForAssign.locationAddress || 'Location coordinates specified'}
                   </div>
                   <div className="flex items-center space-x-3 text-[11px] text-slate-500">
                     <span>Severity: <strong className="text-slate-700 capitalize">{selectedComplaintForAssign.severity || 'Medium'}</strong></span>
@@ -2848,7 +2883,12 @@ const Admin = () => {
                   ) : (
                     <select
                       value={selectedWorkerId}
-                      onChange={(e) => setSelectedWorkerId(e.target.value)}
+                      onChange={(e) => {
+                        const wid = e.target.value;
+                        setSelectedWorkerId(wid);
+                        const w = workers.find(item => (item._id || item.id) === wid);
+                        setAssignWorkerEmail(w?.email || '');
+                      }}
                       className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 bg-white"
                     >
                       <option value="">-- Choose Worker to Assign --</option>
@@ -2856,7 +2896,7 @@ const Admin = () => {
                         const wid = w._id || w.id;
                         return (
                           <option key={wid} value={wid}>
-                            {w.name} ({w.department}) - {w.city} | Active Tasks: {w.activeTasksCount || 0} [{w.status}]
+                            {w.name} ({w.department}) - {w.city} | {w.email || 'No email'} [{w.status}]
                           </option>
                         );
                       })}
@@ -2864,27 +2904,39 @@ const Admin = () => {
                   )}
                 </div>
 
-                {/* SMS Live Preview */}
+                {selectedWorkerId && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Worker Email (Nodemailer Recipient)</label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="worker@example.com"
+                      value={assignWorkerEmail}
+                      onChange={(e) => setAssignWorkerEmail(e.target.value)}
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 bg-white"
+                    />
+                  </div>
+                )}
+
+                {/* Email Live Preview */}
                 <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-200/70 text-xs space-y-1">
                   <div className="flex items-center justify-between text-blue-900 font-bold text-[11px]">
                     <span className="flex items-center gap-1.5">
-                      <Send className="w-3.5 h-3.5 text-blue-600" />
-                      Live SMS Dispatch Preview
+                      <Mail className="w-3.5 h-3.5 text-blue-600" />
+                      Live Email Dispatch Preview
                     </span>
-                    <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-mono">Fast2SMS</span>
+                    <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-mono">Nodemailer</span>
                   </div>
                   <div className="p-2.5 bg-white rounded-lg border border-blue-100 font-mono text-[11px] text-slate-700 leading-relaxed shadow-xs">
-                    "CIVIC ALERT: New task assigned to you.<br />
-                    Issue: {selectedComplaintForAssign?.category || 'Civic Issue'} ({selectedComplaintForAssign?.severity || 'Medium'})<br />
-                    Location: {(selectedComplaintForAssign?.location?.address || 'Field Location').slice(0, 35)}...<br />
-                    Task ID: #{selectedComplaintForAssign?.complaintId || selectedComplaintForAssign?._id?.slice(-6)}<br />
-                    Please inspect and resolve urgently."
+                    Subject: New Task Assigned (#{formatComplaintId(selectedComplaintForAssign)}): {selectedComplaintForAssign?.problemType || 'Civic Issue'} [{selectedComplaintForAssign?.severity || 'Medium'}]<br />
+                    Location: {(selectedComplaintForAssign?.location?.address || selectedComplaintForAssign?.locationAddress || 'Field Location').slice(0, 45)}<br />
+                    Includes: Google Maps link + Evidence photo
                   </div>
                   <p className="text-[10px] text-blue-600/80">
                     {selectedWorkerId ? (
-                      <>SMS will be dispatched to <strong>{workers.find(w => w._id === selectedWorkerId)?.phone}</strong> ({workers.find(w => w._id === selectedWorkerId)?.name})</>
+                      <>Email will be sent to <strong>{assignWorkerEmail || 'enter worker email above'}</strong> ({workers.find(w => (w._id || w.id) === selectedWorkerId)?.name})</>
                     ) : (
-                      'Select a worker above to dispatch SMS'
+                      'Select a worker above to dispatch assignment email'
                     )}
                   </p>
                 </div>
@@ -2905,9 +2957,9 @@ const Admin = () => {
                       const cleanPhone = String(w?.phone || '').replace(/[^0-9]/g, '').slice(-10);
                       const msg = `*CIVIC ALERT: New Task Assigned*\n\n` +
                         `👤 *Worker:* ${w?.name}\n` +
-                        `⚠️ *Issue:* ${selectedComplaintForAssign.category || selectedComplaintForAssign.title || 'Civic Issue'} (${selectedComplaintForAssign.severity || 'Medium'})\n` +
-                        `📍 *Location:* ${selectedComplaintForAssign.location?.address || 'See Portal'}\n` +
-                        `🆔 *Task ID:* #${selectedComplaintForAssign.complaintId || selectedComplaintForAssign._id?.slice(-6)}\n\n` +
+                        `⚠️ *Issue:* ${selectedComplaintForAssign.problemType || 'Civic Issue'} (${selectedComplaintForAssign.severity || 'Medium'})\n` +
+                        `📍 *Location:* ${selectedComplaintForAssign.location?.address || selectedComplaintForAssign.locationAddress || 'See Portal'}\n` +
+                        `🆔 *Task ID:* #${formatComplaintId(selectedComplaintForAssign)}\n\n` +
                         `Please inspect and resolve urgently.`;
                       window.open(`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
                     }}
@@ -2920,15 +2972,15 @@ const Admin = () => {
                   <button
                     type="button"
                     onClick={handleAssignWorkerSubmit}
-                    disabled={!selectedWorkerId || assigningWorker}
+                    disabled={!selectedWorkerId || !assignWorkerEmail.trim() || assigningWorker}
                     className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center space-x-1.5"
                   >
                     {assigningWorker ? (
-                      <span>Dispatching SMS...</span>
+                      <span>Sending Email...</span>
                     ) : (
                       <>
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Confirm & SMS 📱</span>
+                        <Mail className="w-3.5 h-3.5" />
+                        <span>Confirm & Email 📧</span>
                       </>
                     )}
                   </button>

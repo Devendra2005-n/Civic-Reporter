@@ -193,8 +193,8 @@ export const deleteWorker = async (workerId) => {
   return await api.delete(`/workers/${workerId}`);
 };
 
-export const assignWorkerToComplaint = async (complaintId, workerId) => {
-  return await api.post(`/workers/assign/${complaintId}`, { workerId });
+export const assignWorkerToComplaint = async (complaintId, workerId, workerEmail = '') => {
+  return await api.post(`/workers/assign/${complaintId}`, { workerId, workerEmail });
 };
 
 // --- AI Category Validation ---

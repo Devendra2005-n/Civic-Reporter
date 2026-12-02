@@ -1,4 +1,106 @@
 import fetch from "node-fetch";
+import sendEmail from "../utils/sendEmail.js";
+
+/**
+ * Send Field Worker Task Assignment Notification via Email (Nodemailer / configured relay)
+ */
+export async function sendWorkerAssignmentEmail({
+  workerName,
+  workerEmail,
+  workerPhone,
+  problemType,
+  severity,
+  location,
+  lat,
+  lng,
+  description,
+  imageUrl,
+  complaintId,
+}) {
+  const cleanEmail = String(workerEmail || "").trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    console.warn(`[Worker Email] Missing or invalid email for ${workerName}: "${workerEmail}"`);
+    return {
+      success: false,
+      provider: "Nodemailer",
+      message: "Worker email address is missing or invalid",
+    };
+  }
+
+  const shortId = String(complaintId).slice(-6).toUpperCase();
+  const safeIssue = problemType || "Civic Issue";
+  const safeSeverity = severity || "Medium";
+  const locText = location || "See Portal";
+  const hasCoords = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) && (Number(lat) !== 0 || Number(lng) !== 0);
+  const mapsUrl = hasCoords ? `https://www.google.com/maps?q=${lat},${lng}` : "";
+
+  const subject = `🚨 New Task Assigned (#${shortId}): ${safeIssue} [${safeSeverity}]`;
+  const severityBadgeColor =
+    safeSeverity === "High" ? "#DC2626" : safeSeverity === "Medium" ? "#D97706" : "#16A34A";
+
+  const html = `
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
+      <div style="background: #0284C7; padding: 20px 24px; color: #ffffff;">
+        <p style="margin: 0; font-size: 12px; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.8px;">Smart Civic Reporter · Field Dispatch</p>
+        <h2 style="margin: 6px 0 0; font-size: 20px;">New Task Assigned: #${shortId}</h2>
+      </div>
+      <div style="padding: 24px; color: #1e293b;">
+        <p style="margin: 0 0 16px; font-size: 15px;">Hello <strong>${workerName || "Field Officer"}</strong>,</p>
+        <p style="margin: 0 0 18px; font-size: 14px; color: #475569; line-height: 1.6;">
+          A new civic complaint has been assigned to you by the municipal administration. Please inspect and resolve it promptly.
+        </p>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 18px;">
+          <p style="margin: 0 0 8px; font-size: 13px;"><strong>Task ID:</strong> #${shortId}</p>
+          <p style="margin: 0 0 8px; font-size: 13px;"><strong>Issue Type:</strong> ${safeIssue}</p>
+          <p style="margin: 0 0 8px; font-size: 13px;">
+            <strong>Priority:</strong>
+            <span style="display: inline-block; padding: 2px 8px; border-radius: 999px; background: ${severityBadgeColor}; color: #ffffff; font-size: 11px; font-weight: bold;">${safeSeverity}</span>
+          </p>
+          <p style="margin: 0 0 8px; font-size: 13px;"><strong>Location:</strong> ${locText}</p>
+          ${workerPhone ? `<p style="margin: 0; font-size: 13px;"><strong>Registered Phone:</strong> +91 ${workerPhone}</p>` : ""}
+        </div>
+
+        ${description ? `<div style="margin-bottom: 18px;"><p style="margin: 0 0 6px; font-size: 12px; font-weight: bold; color: #64748b; text-transform: uppercase;">Description</p><p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">${description}</p></div>` : ""}
+
+        ${mapsUrl ? `<div style="margin-bottom: 18px;"><a href="${mapsUrl}" target="_blank" style="display: inline-block; background: #0284C7; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 600;">📍 Open Exact Location in Google Maps</a></div>` : ""}
+
+        ${imageUrl ? `<div style="margin-top: 12px;"><p style="margin: 0 0 8px; font-size: 12px; font-weight: bold; color: #64748b; text-transform: uppercase;">Evidence Photo</p><img src="${imageUrl}" alt="Complaint Evidence" style="max-width: 100%; max-height: 260px; border-radius: 8px; border: 1px solid #e2e8f0;" /></div>` : ""}
+      </div>
+      <div style="background: #f8fafc; padding: 14px 24px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; text-align: center;">
+        Sent automatically via Smart Civic Reporter · Municipal Field Dispatch
+      </div>
+    </div>
+  `;
+
+  try {
+    const info = await sendEmail(cleanEmail, subject, html, {
+      type: "worker_assign",
+      name: workerName || "Field Officer",
+      problemType: safeIssue,
+      location: locText,
+      submittedDate: new Date().toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" }),
+      status: "Assigned",
+      complaintId,
+      beforeImage: imageUrl || "",
+      adminMessage: `Task #${shortId} (${safeIssue} - ${safeSeverity}) assigned to ${workerName}. Location: ${locText}${mapsUrl ? ` (${mapsUrl})` : ""}`,
+    });
+
+    return {
+      success: true,
+      provider: info?.provider || "Nodemailer",
+      messageId: info?.messageId || "",
+      message: `Task assignment email sent to ${cleanEmail}`,
+    };
+  } catch (err) {
+    console.error("[Worker Email] Delivery failed:", err.message);
+    return {
+      success: false,
+      provider: "Nodemailer",
+      message: err.message || "Failed to send assignment email",
+    };
+  }
+}
 
 /**
  * Universal SMS Service for Field Worker Task Assignment

@@ -128,6 +128,10 @@ const complaintSchema = new mongoose.Schema({
     type: String,
     default: "",
   },
+  assignedWorkerEmail: {
+    type: String,
+    default: "",
+  },
   assignedAt: {
     type: Date,
     default: null,

@@ -12,17 +12,22 @@ const sendEmail = async (to, subject, html, extra = {}) => {
 
   // Determine email category
   const isOtp = extra?.type === 'otp' || Boolean(extra?.otp);
+  const isWorkerAssign = extra?.type === 'worker_assign';
 
   // 1. Check for EmailJS REST API (Port 443 - 100% Free HTTPS, never blocked on Render)
-  // Dynamic Service ID based on email type (supports separate OTP & Resolved services or unified service)
+  // Dynamic Service ID based on email type (supports separate OTP & Resolved/Worker services or unified service)
   const emailjsServiceId = isOtp
     ? (process.env.EMAILJS_OTP_SERVICE_ID || process.env.EMAILJS_SERVICE_ID || process.env.SERVICE_ID || '').trim()
-    : (process.env.EMAILJS_RESOLVED_SERVICE_ID || process.env.EMAILJS_SERVICE_ID || process.env.SERVICE_ID || '').trim();
+    : (isWorkerAssign
+        ? (process.env.EMAILJS_WORKER_SERVICE_ID || process.env.EMAILJS_RESOLVED_SERVICE_ID || process.env.EMAILJS_SERVICE_ID || process.env.SERVICE_ID || '').trim()
+        : (process.env.EMAILJS_RESOLVED_SERVICE_ID || process.env.EMAILJS_SERVICE_ID || process.env.SERVICE_ID || '').trim());
 
-  // Dynamic Template ID based on email type (supports separate OTP & Resolved templates)
+  // Dynamic Template ID based on email type (supports dedicated worker template or falls back to status/resolved template)
   const emailjsTemplateId = isOtp
     ? (process.env.EMAILJS_OTP_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_ID || process.env.TEMPLATE_ID || '').trim()
-    : (process.env.EMAILJS_RESOLVED_TEMPLATE_ID || process.env.EMAILJS_STATUS_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_ID || process.env.TEMPLATE_ID || '').trim();
+    : (isWorkerAssign
+        ? (process.env.EMAILJS_WORKER_TEMPLATE_ID || process.env.EMAILJS_STATUS_TEMPLATE_ID || process.env.EMAILJS_RESOLVED_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_ID || process.env.TEMPLATE_ID || '').trim()
+        : (process.env.EMAILJS_RESOLVED_TEMPLATE_ID || process.env.EMAILJS_STATUS_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_ID || process.env.TEMPLATE_ID || '').trim());
 
   const emailjsPublicKey = (process.env.EMAILJS_PUBLIC_KEY || process.env.PUBLIC_KEY || process.env.EMAILJS_USER_ID || process.env.USER_ID || process.env.VITE_EMAILJS_PUBLIC_KEY || '').trim();
   const emailjsPrivateKey = (process.env.EMAILJS_PRIVATE_KEY || process.env.PRIVATE_KEY || process.env.EMAILJS_ACCESS_TOKEN || process.env.ACCESS_TOKEN || '').trim();

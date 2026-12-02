@@ -2,7 +2,7 @@ import express from "express";
 import Worker from "../models/Worker.js";
 import Complaint from "../models/Complaint.js";
 import { authMiddleware, adminMiddleware } from "../middleware/auth.js";
-import { sendWorkerAssignmentSMS } from "../services/smsService.js";
+import { sendWorkerAssignmentEmail } from "../services/smsService.js";
 
 const router = express.Router();
 
@@ -33,11 +33,18 @@ router.get("/", authMiddleware, adminMiddleware, async (req, res) => {
 // 🚀 2. CREATE A NEW WORKER (Admin Only)
 router.post("/", authMiddleware, adminMiddleware, async (req, res) => {
   try {
-    const { name, phone, department, age, city } = req.body;
+    const { name, phone, email, department, age, city } = req.body;
 
-    if (!name || !phone || !department || !age || !city) {
+    if (!name || !phone || !email || !department || !age || !city) {
       return res.status(400).json({
-        message: "All fields are required: name, phone, department, age, city",
+        message: "All fields are required: name, phone, email, department, age, city",
+      });
+    }
+
+    const cleanEmail = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({
+        message: "Please enter a valid email address for task assignment notifications",
       });
     }
 
@@ -45,21 +52,22 @@ router.post("/", authMiddleware, adminMiddleware, async (req, res) => {
     const cleanPhone = String(phone).replace(/[^0-9]/g, "").slice(-10);
     if (cleanPhone.length !== 10) {
       return res.status(400).json({
-        message: "Please enter a valid 10-digit mobile number for SMS dispatch",
+        message: "Please enter a valid 10-digit mobile number",
       });
     }
 
-    // Check if worker with exact phone already exists
-    const existing = await Worker.findOne({ phone: cleanPhone });
+    // Check if worker with exact phone or email already exists
+    const existing = await Worker.findOne({ $or: [{ phone: cleanPhone }, { email: cleanEmail }] });
     if (existing) {
       return res.status(400).json({
-        message: `A worker with phone ${cleanPhone} already exists (${existing.name})`,
+        message: `A worker with that phone or email already exists (${existing.name})`,
       });
     }
 
     const worker = new Worker({
       name: name.trim(),
       phone: cleanPhone,
+      email: cleanEmail,
       department,
       age: Number(age),
       city: city.trim(),
@@ -116,11 +124,11 @@ router.delete("/:id", authMiddleware, adminMiddleware, async (req, res) => {
   }
 });
 
-// 🚀 5. ASSIGN COMPLAINT TO WORKER & DISPATCH SMS (Admin Only)
+// 🚀 5. ASSIGN COMPLAINT TO WORKER & DISPATCH EMAIL (Admin Only)
 router.post("/assign/:complaintId", authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const { complaintId } = req.params;
-    const { workerId } = req.body;
+    const { workerId, workerEmail } = req.body;
 
     if (!workerId) {
       return res.status(400).json({ message: "Worker ID is required" });
@@ -138,17 +146,25 @@ router.post("/assign/:complaintId", authMiddleware, adminMiddleware, async (req,
       return res.status(404).json({ message: "Complaint not found" });
     }
 
+    const providedEmail = String(workerEmail || "").trim().toLowerCase();
+    const targetEmail = providedEmail || String(worker.email || "").trim().toLowerCase();
+
+    if (providedEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(providedEmail) && providedEmail !== worker.email) {
+      worker.email = providedEmail;
+    }
+
     // Update Complaint
     complaint.status = "Assigned";
     complaint.assignedWorker = worker._id;
     complaint.assignedWorkerName = worker.name;
     complaint.assignedWorkerPhone = worker.phone;
+    complaint.assignedWorkerEmail = targetEmail;
     complaint.assignedAt = new Date();
 
     complaint.timeline.push({
       status: "Assigned",
       updatedBy: req.user?.name || "Admin",
-      remarks: `Assigned to ${worker.name} (${worker.department}) - SMS dispatched to +91 ${worker.phone}`,
+      remarks: `Assigned to ${worker.name} (${worker.department})${targetEmail ? ` - Email dispatched to ${targetEmail}` : ""}`,
       timestamp: new Date(),
     });
 
@@ -158,13 +174,18 @@ router.post("/assign/:complaintId", authMiddleware, adminMiddleware, async (req,
     worker.activeTasksCount = (worker.activeTasksCount || 0) + 1;
     await worker.save();
 
-    // Send SMS via Fast2SMS service
-    const smsResult = await sendWorkerAssignmentSMS({
+    // Send assignment notification via Nodemailer
+    const emailResult = await sendWorkerAssignmentEmail({
       workerName: worker.name,
+      workerEmail: targetEmail,
       workerPhone: worker.phone,
       problemType: complaint.problemType || "Civic Issue",
       severity: complaint.severity || "Medium",
       location: complaint.location?.address || complaint.city || "See Portal",
+      lat: complaint.location?.lat,
+      lng: complaint.location?.lng,
+      description: complaint.description || "",
+      imageUrl: complaint.imageUrl || "",
       complaintId: complaint._id,
     });
 
@@ -172,7 +193,8 @@ router.post("/assign/:complaintId", authMiddleware, adminMiddleware, async (req,
       message: `Task successfully assigned to ${worker.name}`,
       complaint,
       worker,
-      smsResult,
+      emailResult,
+      smsResult: emailResult, // backwards-compatible field
     });
   } catch (error) {
     console.error("POST /api/workers/assign error:", error);
