@@ -306,8 +306,8 @@ const Admin = () => {
 
   const handleCreateWorker = async (e) => {
     e.preventDefault();
-    if (!newWorkerData.name || !newWorkerData.phone || !newWorkerData.email || !newWorkerData.city || !newWorkerData.age) {
-      toast.error("Please fill all worker details including email");
+    if (!newWorkerData.name || !newWorkerData.email || !newWorkerData.city || !newWorkerData.age) {
+      toast.error("Please fill all required worker details (name, email, age, city)");
       return;
     }
     setSubmittingWorker(true);
@@ -1927,10 +1927,14 @@ const Admin = () => {
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="flex flex-col gap-1">
-                            <span className="inline-flex items-center gap-1 font-mono text-xs text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-0.5 rounded-lg font-bold w-fit">
-                              <Phone className="w-3 h-3 text-[#16A34A]" />
-                              +91 {w.phone}
-                            </span>
+                            {w.phone ? (
+                              <span className="inline-flex items-center gap-1 font-mono text-xs text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-0.5 rounded-lg font-bold w-fit">
+                                <Phone className="w-3 h-3 text-[#16A34A]" />
+                                +91 {w.phone}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-[#94A3B8]">No phone provided</span>
+                            )}
                             {w.email ? (
                               <span className="inline-flex items-center gap-1 text-[11px] text-[#0284C7] font-medium">
                                 <Mail className="w-3 h-3 shrink-0" />
@@ -2728,15 +2732,16 @@ const Admin = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Phone Number <span className="text-slate-400 font-normal">(Optional)</span>
+                  </label>
                   <div className="flex items-center">
                     <span className="px-3 py-2 bg-slate-100 text-slate-600 text-xs font-medium border border-r-0 border-slate-200 rounded-l-xl">
                       +91
                     </span>
                     <input
                       type="tel"
-                      required
-                      placeholder="9876543210 (10 digits)"
+                      placeholder="9876543210 (optional)"
                       value={newWorkerData.phone}
                       onChange={(e) => setNewWorkerData({ ...newWorkerData, phone: e.target.value })}
                       className="w-full px-3.5 py-2 text-xs rounded-r-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
@@ -2955,6 +2960,10 @@ const Admin = () => {
                       if (!selectedWorkerId || !selectedComplaintForAssign) return;
                       const w = workers.find(item => (item._id || item.id) === selectedWorkerId);
                       const cleanPhone = String(w?.phone || '').replace(/[^0-9]/g, '').slice(-10);
+                      if (cleanPhone.length !== 10) {
+                        toast.error('No phone number registered for this worker');
+                        return;
+                      }
                       const msg = `*CIVIC ALERT: New Task Assigned*\n\n` +
                         `👤 *Worker:* ${w?.name}\n` +
                         `⚠️ *Issue:* ${selectedComplaintForAssign.problemType || 'Civic Issue'} (${selectedComplaintForAssign.severity || 'Medium'})\n` +
@@ -2963,7 +2972,7 @@ const Admin = () => {
                         `Please inspect and resolve urgently.`;
                       window.open(`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
                     }}
-                    disabled={!selectedWorkerId}
+                    disabled={!selectedWorkerId || !workers.find(item => (item._id || item.id) === selectedWorkerId)?.phone}
                     className="px-3.5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-xs shadow-sm transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center space-x-1"
                     title="Open in WhatsApp"
                   >

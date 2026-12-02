@@ -35,9 +35,9 @@ router.post("/", authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const { name, phone, email, department, age, city } = req.body;
 
-    if (!name || !phone || !email || !department || !age || !city) {
+    if (!name || !email || !department || !age || !city) {
       return res.status(400).json({
-        message: "All fields are required: name, phone, email, department, age, city",
+        message: "All required fields must be filled: name, email, department, age, city",
       });
     }
 
@@ -48,19 +48,26 @@ router.post("/", authMiddleware, adminMiddleware, async (req, res) => {
       });
     }
 
-    // Clean phone number (ensure at least 10 digits)
-    const cleanPhone = String(phone).replace(/[^0-9]/g, "").slice(-10);
-    if (cleanPhone.length !== 10) {
-      return res.status(400).json({
-        message: "Please enter a valid 10-digit mobile number",
-      });
+    // Clean optional phone number (validate 10 digits only if provided)
+    const rawPhoneDigits = String(phone || "").replace(/[^0-9]/g, "");
+    let cleanPhone = "";
+    if (rawPhoneDigits.length > 0) {
+      cleanPhone = rawPhoneDigits.slice(-10);
+      if (cleanPhone.length !== 10) {
+        return res.status(400).json({
+          message: "If providing a phone number, please enter a valid 10-digit mobile number",
+        });
+      }
     }
 
-    // Check if worker with exact phone or email already exists
-    const existing = await Worker.findOne({ $or: [{ phone: cleanPhone }, { email: cleanEmail }] });
+    // Check if worker with same email (or same phone when provided) already exists
+    const dupeQuery = cleanPhone
+      ? { $or: [{ email: cleanEmail }, { phone: cleanPhone }] }
+      : { email: cleanEmail };
+    const existing = await Worker.findOne(dupeQuery);
     if (existing) {
       return res.status(400).json({
-        message: `A worker with that phone or email already exists (${existing.name})`,
+        message: `A worker with that email${cleanPhone ? " or phone" : ""} already exists (${existing.name})`,
       });
     }
 
