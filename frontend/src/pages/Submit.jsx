@@ -369,7 +369,9 @@ const Submit = () => {
       // ✅ IMAGE VALIDATION CHECK
       if (data.imageValidation && !data.imageValidation.isValid) {
         setImageValidation(data.imageValidation);
-        if (data.imageValidation.isNoProblem) {
+        if (data.imageValidation.isUiScreenshot) {
+          toast.error('🖥️ UI Screenshot Rejected: This is a UI screenshot, not a real civic complaint!', { duration: 6000 });
+        } else if (data.imageValidation.isNoProblem) {
           toast('✨ Infrastructure in Good Condition: No damage or civic issue detected!', { icon: '🛣️', duration: 7000 });
         } else {
           toast.error(`❌ Invalid image: ${data.imageValidation.reason}`, { duration: 6000 });
@@ -827,8 +829,25 @@ const Submit = () => {
             </motion.div>
           )}
 
+          {/* UI Screenshot Rejected Banner */}
+          {imageValidation && !imageValidation.isValid && imageValidation.isUiScreenshot && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="max-w-xl mx-auto mb-6 bg-[#FEF2F2] border border-[#FECACA] rounded-xl p-4 flex items-start space-x-3 shadow-sm"
+            >
+              <AlertCircle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />
+              <div>
+                <h4 className="text-sm font-bold text-[#991B1B]">UI Screenshot Detected — Not a Real Complaint</h4>
+                <p className="text-xs text-[#DC2626] mt-0.5">{imageValidation.reason || 'This image appears to be an app or webpage UI screenshot, not a real civic issue.'}</p>
+                <p className="text-[11px] text-[#6B7280] mt-1 font-medium">Detected: {imageValidation.detectedContent || 'UI / App / Webpage Screenshot'}</p>
+                <p className="text-xs text-[#991B1B] mt-2 font-medium">Please upload an actual camera photo of the civic issue (pothole, garbage, broken streetlight, drainage, etc.).</p>
+              </div>
+            </motion.div>
+          )}
+
           {/* Invalid Image Error Banner */}
-          {imageValidation && !imageValidation.isValid && !imageValidation.isNoProblem && (
+          {imageValidation && !imageValidation.isValid && !imageValidation.isNoProblem && !imageValidation.isUiScreenshot && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}

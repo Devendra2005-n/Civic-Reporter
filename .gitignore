@@ -40,3 +40,6 @@ __pycache__/
 # Secrets
 serviceAccountKey.json
 
+# Large dataset archives
+ml_service/*.zip
+

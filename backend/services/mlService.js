@@ -58,22 +58,10 @@ async function getOnnxSession() {
 export async function runOnnxInference(imageBytes) {
   const session = await getOnnxSession();
 
-  // Resize shortest side to 256 then center-crop 224x224 (matching torchvision validation transforms)
-  const meta = await sharp(imageBytes).metadata();
-  let resizeOpts;
-  if (meta.height && meta.width && meta.height < meta.width) {
-    resizeOpts = { height: 256 };
-  } else {
-    resizeOpts = { width: 256 };
-  }
-
-  const resizedBuffer = await sharp(imageBytes)
+  // Full-frame resize 224x224 (matches training transforms and preserves UI borders/buttons on wide screenshots)
+  const croppedBuffer = await sharp(imageBytes)
     .rotate() // auto-orient based on EXIF
-    .resize(resizeOpts)
-    .toBuffer();
-
-  const croppedBuffer = await sharp(resizedBuffer)
-    .resize(224, 224, { fit: 'cover', position: 'center' })
+    .resize(224, 224, { fit: 'fill' })
     .removeAlpha()
     .raw()
     .toBuffer();
@@ -116,34 +104,47 @@ export async function runOnnxInference(imageBytes) {
   }
 
   const rawProblemType = classNames[topClass] || 'other';
-  // Normalize problem type: e.g. "garbage_plastic" -> "garbage", "pothole" -> "pothole"
-  let problemType = rawProblemType;
-  if (rawProblemType.startsWith('garbage')) {
-    problemType = 'garbage';
-  }
-
-  const isNoProblem = rawProblemType === 'clean_road' || rawProblemType === 'good_road';
-
   const allProbs = {};
   classNames.forEach((name, idx) => {
     allProbs[name] = probs[idx];
   });
 
+  const uiScreenshotProb = allProbs['ui_screenshot'] || 0;
+  // Reject as UI screenshot if top class is ui_screenshot or probability crosses 0.35 (catches screenshots with embedded photos)
+  const isUiScreenshot = rawProblemType === 'ui_screenshot' || uiScreenshotProb >= 0.35;
+
+  // Normalize problem type: e.g. "garbage_plastic" -> "garbage", "pothole" -> "pothole"
+  let problemType = isUiScreenshot ? 'ui_screenshot' : rawProblemType;
+  if (!isUiScreenshot && rawProblemType.startsWith('garbage')) {
+    problemType = 'garbage';
+  }
+
+  const isNoProblem = !isUiScreenshot && (rawProblemType === 'clean_road' || rawProblemType === 'good_road');
+  const displayConf = isUiScreenshot ? Math.max(topProb, uiScreenshotProb) : topProb;
+
   return {
     problemType,
-    rawProblemType,
-    confidence: topProb,
+    rawProblemType: isUiScreenshot ? 'ui_screenshot' : rawProblemType,
+    confidence: displayConf,
     all_probabilities: allProbs,
     isNoProblem,
+    isUiScreenshot,
     imageValidation: {
-      isValid: !isNoProblem && rawProblemType !== 'other',
+      isValid: !isNoProblem && !isUiScreenshot && rawProblemType !== 'other',
       isNoProblem,
-      reason: isNoProblem 
-        ? `The uploaded image shows clean infrastructure in good condition (${(topProb * 100).toFixed(1)}% confidence). No damage or civic issue detected.`
-        : `ONNX Model predicted ${rawProblemType} with ${(topProb * 100).toFixed(2)}% confidence`,
-      detectedContent: isNoProblem ? 'Clean Road / Good Infrastructure Condition' : `Custom ML Classification: ${rawProblemType}`,
+      isUiScreenshot,
+      reason: isUiScreenshot
+        ? `This image is a UI screenshot (${(displayConf * 100).toFixed(1)}% confidence), not a real civic complaint. Please upload an actual photo of the issue.`
+        : isNoProblem
+          ? `The uploaded image shows clean infrastructure in good condition (${(topProb * 100).toFixed(1)}% confidence). No damage or civic issue detected.`
+          : `ONNX Model predicted ${rawProblemType} with ${(topProb * 100).toFixed(2)}% confidence`,
+      detectedContent: isUiScreenshot
+        ? 'UI / App / Webpage Screenshot'
+        : isNoProblem
+          ? 'Clean Road / Good Infrastructure Condition'
+          : `Custom ML Classification: ${rawProblemType}`,
     },
-    severity: isNoProblem ? 'None' : (topProb > 0.8 ? 'High' : 'Medium'),
+    severity: (isNoProblem || isUiScreenshot) ? 'None' : (topProb > 0.8 ? 'High' : 'Medium'),
     engine: 'onnx-native',
   };
 }
@@ -166,24 +167,41 @@ export async function predictImage(imageInput) {
       if (resp.ok) {
         const data = await resp.json();
         console.log('[ML] External microservice prediction successful:', data);
-        let problemType = data.problemType || 'other';
-        if (problemType.startsWith('garbage')) {
+        const uiProb = data.all_probabilities?.ui_screenshot || 0;
+        const isUiScreenshot =
+          data.problemType === 'ui_screenshot' ||
+          data.isUiScreenshot === true ||
+          data.imageValidation?.isUiScreenshot === true ||
+          uiProb >= 0.35;
+
+        let problemType = isUiScreenshot ? 'ui_screenshot' : (data.problemType || 'other');
+        if (!isUiScreenshot && problemType.startsWith('garbage')) {
           problemType = 'garbage';
         }
-        const isNoProblem = problemType === 'clean_road' || problemType === 'good_road' || data.isNoProblem === true;
+        const isNoProblem = !isUiScreenshot && (problemType === 'clean_road' || problemType === 'good_road' || data.isNoProblem === true);
         return {
           ...data,
           problemType,
-          rawProblemType: data.problemType,
+          rawProblemType: isUiScreenshot ? 'ui_screenshot' : data.problemType,
           isNoProblem,
-          imageValidation: data.imageValidation || {
-            isValid: !isNoProblem && problemType !== 'other',
-            isNoProblem,
-            reason: isNoProblem 
-              ? 'The uploaded image shows clean infrastructure in good condition. No damage or civic issue detected.' 
-              : `External ML predicted ${problemType}`,
-            detectedContent: isNoProblem ? 'Clean Road / Good Infrastructure Condition' : `ML Classification: ${problemType}`,
-          },
+          isUiScreenshot,
+          imageValidation: isUiScreenshot
+            ? {
+                isValid: false,
+                isNoProblem: false,
+                isUiScreenshot: true,
+                reason: 'This image is a UI screenshot, not a real civic complaint. Please upload an actual photo of the issue.',
+                detectedContent: 'UI / App / Webpage Screenshot',
+              }
+            : (data.imageValidation || {
+                isValid: !isNoProblem && problemType !== 'other',
+                isNoProblem,
+                isUiScreenshot: false,
+                reason: isNoProblem 
+                  ? 'The uploaded image shows clean infrastructure in good condition. No damage or civic issue detected.' 
+                  : `External ML predicted ${problemType}`,
+                detectedContent: isNoProblem ? 'Clean Road / Good Infrastructure Condition' : `ML Classification: ${problemType}`,
+              }),
           engine: 'external-microservice',
         };
       }

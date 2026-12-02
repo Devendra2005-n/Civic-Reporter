@@ -1,4 +1,5 @@
 import os
+import copy
 import json
 import random
 import shutil
@@ -16,29 +17,26 @@ ONNX_SAVE_PATH = 'ml_service/civic_model.onnx'
 BACKEND_ML_DIR = 'backend/ml'
 
 BATCH_SIZE = 32
-NUM_EPOCHS = 5
-MAX_PER_CLASS = 300
+NUM_EPOCHS = 6
+MAX_PER_CLASS = 310
 
 def train_and_export():
     start_time = time.time()
     print("=" * 60)
-    print("Training Civic Model with Clean Road Detection...")
+    print("Training Civic Model with Clean Road & UI Screenshot Detection...")
     print("=" * 60)
 
-    # 1. Transforms
+    # 1. Transforms (full-frame resize preserves UI layout/edges on wide screenshots)
     train_transform = transforms.Compose([
-        transforms.Resize(256),
-        transforms.RandomResizedCrop(224, scale=(0.75, 1.0)),
-        transforms.RandomHorizontalFlip(),
-        transforms.RandomRotation(15),
-        transforms.ColorJitter(brightness=0.2, contrast=0.2),
+        transforms.Resize((224, 224)),
+        transforms.RandomHorizontalFlip(p=0.3),
+        transforms.ColorJitter(brightness=0.15, contrast=0.15),
         transforms.ToTensor(),
         transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
     ])
 
     val_transform = transforms.Compose([
-        transforms.Resize(256),
-        transforms.CenterCrop(224),
+        transforms.Resize((224, 224)),
         transforms.ToTensor(),
         transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
     ])
@@ -95,6 +93,7 @@ def train_and_export():
 
     # 4. Training Loop
     best_acc = 0.0
+    best_model_wts = copy.deepcopy(model.state_dict())
     for epoch in range(NUM_EPOCHS):
         print(f"\nEpoch {epoch + 1}/{NUM_EPOCHS}")
         print("-" * 25)
@@ -135,6 +134,9 @@ def train_and_export():
 
             if phase == 'val' and epoch_acc > best_acc:
                 best_acc = epoch_acc
+                best_model_wts = copy.deepcopy(model.state_dict())
+
+    model.load_state_dict(best_model_wts)
 
     # 5. Save PyTorch model and classes
     torch.save(model.state_dict(), MODEL_SAVE_PATH)

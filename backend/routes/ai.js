@@ -129,25 +129,29 @@ router.post("/analyze", async (req, res) => {
 
           const prompt = `You are a civic issue detection AI. Analyze this image and respond with JSON matching this schema:
 {
-  "problemType": "pothole" | "garbage" | "streetlight" | "drainage" | "clean_road" | "other",
+  "problemType": "pothole" | "garbage" | "streetlight" | "drainage" | "clean_road" | "ui_screenshot" | "other",
   "severity": "Low" | "Medium" | "High",
   "confidence": 0.85,
   "description": "brief description",
   "imageValidation": { 
     "isValid": true, 
-    "isNoProblem": false, 
+    "isNoProblem": false,
+    "isUiScreenshot": false,
     "reason": "reason", 
     "detectedContent": "description" 
   }
 }
 CRITICAL VALIDATION INSTRUCTIONS:
-1. If the photo shows a clean road, intact asphalt, functional streetlight, or well-maintained public infrastructure with NO potholes, NO garbage, and NO civic defects:
+1. If the image is a UI screenshot (website, mobile app, dashboard, login page, Civic Reporter UI, chat screenshot, or screenshot with embedded photos/cards):
+   - Set "problemType": "ui_screenshot"
+   - Set "imageValidation": { "isValid": false, "isNoProblem": false, "isUiScreenshot": true, "reason": "This image is a UI screenshot, not a real civic complaint. Please upload an actual photo of the issue.", "detectedContent": "UI / App / Webpage Screenshot" }
+2. If the photo shows a clean road, intact asphalt, functional streetlight, or well-maintained public infrastructure with NO potholes, NO garbage, and NO civic defects:
    - Set "problemType": "clean_road"
-   - Set "imageValidation": { "isValid": false, "isNoProblem": true, "reason": "The image shows a clean road or infrastructure in good condition. There are no damages, potholes, or hazards detected.", "detectedContent": "Clean Road / Good Infrastructure Condition" }
-2. If the photo contains real civic problems (pothole, garbage, broken light, drainage overflow):
-   - Set "problemType" accordingly, "imageValidation": { "isValid": true, "isNoProblem": false, "reason": "Civic issue detected", "detectedContent": "..." }
-3. If the photo is non-civic (food, selfie, pet, indoor, random object):
-   - Set "problemType": "other", "imageValidation": { "isValid": false, "isNoProblem": false, "reason": "Invalid non-civic photo", "detectedContent": "..." }`;
+   - Set "imageValidation": { "isValid": false, "isNoProblem": true, "isUiScreenshot": false, "reason": "The image shows a clean road or infrastructure in good condition. There are no damages, potholes, or hazards detected.", "detectedContent": "Clean Road / Good Infrastructure Condition" }
+3. If the photo contains real civic problems (pothole, garbage, broken light, drainage overflow):
+   - Set "problemType" accordingly, "imageValidation": { "isValid": true, "isNoProblem": false, "isUiScreenshot": false, "reason": "Civic issue detected", "detectedContent": "..." }
+4. If the photo is non-civic (food, selfie, pet, indoor, random object):
+   - Set "problemType": "other", "imageValidation": { "isValid": false, "isNoProblem": false, "isUiScreenshot": false, "reason": "Invalid non-civic photo", "detectedContent": "..." }`;
 
           const result = await visionModel.generateContent({
             contents: [{
@@ -173,20 +177,33 @@ CRITICAL VALIDATION INSTRUCTIONS:
     }
 
     // Extract image validation result
-    const isNoProblem = parsed.problemType === 'clean_road' || parsed.isNoProblem === true || parsed.imageValidation?.isNoProblem === true;
+    const isUiScreenshot = parsed.problemType === 'ui_screenshot' || parsed.isUiScreenshot === true || parsed.imageValidation?.isUiScreenshot === true;
+    const isNoProblem = !isUiScreenshot && (parsed.problemType === 'clean_road' || parsed.isNoProblem === true || parsed.imageValidation?.isNoProblem === true);
 
     const imageValidation = parsed.imageValidation || {
-      isValid: parsed.problemType !== "other" && !isNoProblem,
+      isValid: parsed.problemType !== "other" && !isNoProblem && !isUiScreenshot,
       isNoProblem,
-      reason: isNoProblem 
-        ? "The image shows a clean road in good condition. There is no civic problem or defect detected."
-        : `Detected ${parsed.problemType} with ${Math.round(parsed.confidence * 100)}% confidence`,
-      detectedContent: isNoProblem ? "Clean Road / Good Infrastructure Condition" : `ML Classification: ${parsed.problemType}`
+      isUiScreenshot,
+      reason: isUiScreenshot
+        ? "This image is a UI screenshot, not a real civic complaint. Please upload an actual photo of the issue."
+        : isNoProblem 
+          ? "The image shows a clean road in good condition. There is no civic problem or defect detected."
+          : `Detected ${parsed.problemType} with ${Math.round(parsed.confidence * 100)}% confidence`,
+      detectedContent: isUiScreenshot
+        ? "UI / App / Webpage Screenshot"
+        : isNoProblem
+          ? "Clean Road / Good Infrastructure Condition"
+          : `ML Classification: ${parsed.problemType}`
     };
 
-    if (isNoProblem) {
+    if (isUiScreenshot) {
+      imageValidation.isValid = false;
+      imageValidation.isNoProblem = false;
+      imageValidation.isUiScreenshot = true;
+    } else if (isNoProblem) {
       imageValidation.isValid = false;
       imageValidation.isNoProblem = true;
+      imageValidation.isUiScreenshot = false;
     }
 
     // Priority calculation

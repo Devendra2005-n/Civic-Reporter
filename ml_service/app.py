@@ -45,21 +45,9 @@ MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 STD  = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 def preprocess_image(image_bytes):
-    """Resize, crop, normalize image — matches torchvision validation transforms."""
+    """Full-frame resize & normalize — matches training transforms and preserves UI layout on screenshots."""
     image = Image.open(io.BytesIO(image_bytes)).convert('RGB')
-
-    # Resize shortest side to 256
-    w, h = image.size
-    if h < w:
-        new_h, new_w = 256, int(w * 256 / h)
-    else:
-        new_h, new_w = int(h * 256 / w), 256
-    image = image.resize((new_w, new_h), Image.BILINEAR)
-
-    # Center crop to 224x224
-    left   = (new_w - 224) // 2
-    top    = (new_h - 224) // 2
-    image  = image.crop((left, top, left + 224, top + 224))
+    image = image.resize((224, 224), Image.BILINEAR)
 
     # To float numpy array [0,1], shape (224, 224, 3)
     img_arr = np.array(image, dtype=np.float32) / 255.0
@@ -121,12 +109,27 @@ def predict_endpoint():
         prediction = predict_image(response.content)
 
         if prediction:
+            ui_prob = prediction["all_probabilities"].get("ui_screenshot", 0.0)
+            is_ui_screenshot = prediction["problemType"] == "ui_screenshot" or ui_prob >= 0.35
+            is_no_problem = not is_ui_screenshot and prediction["problemType"] in ("clean_road", "good_road")
+            if is_ui_screenshot:
+                prediction["problemType"] = "ui_screenshot"
+                prediction["confidence"] = max(prediction["confidence"], ui_prob)
+
+            prediction["isUiScreenshot"] = is_ui_screenshot
+            prediction["isNoProblem"] = is_no_problem
             prediction["imageValidation"] = {
-                "isValid":         prediction["problemType"] != "other",
-                "reason":          f"ONNX Model predicted {prediction['problemType']} with {prediction['confidence']:.2%} confidence",
-                "detectedContent": f"Custom ML Classification: {prediction['problemType']}",
+                "isValid":         (not is_ui_screenshot) and (not is_no_problem) and (prediction["problemType"] != "other"),
+                "isNoProblem":     is_no_problem,
+                "isUiScreenshot":  is_ui_screenshot,
+                "reason":          (
+                    f"This image is a UI screenshot ({prediction['confidence']:.1%} confidence), not a real civic complaint. Please upload an actual photo of the issue."
+                    if is_ui_screenshot else
+                    f"ONNX Model predicted {prediction['problemType']} with {prediction['confidence']:.2%} confidence"
+                ),
+                "detectedContent": "UI / App / Webpage Screenshot" if is_ui_screenshot else f"Custom ML Classification: {prediction['problemType']}",
             }
-            prediction["severity"] = "High" if prediction["confidence"] > 0.8 else "Medium"
+            prediction["severity"] = "None" if (is_ui_screenshot or is_no_problem) else ("High" if prediction["confidence"] > 0.8 else "Medium")
 
             print(f"Prediction: {prediction['problemType']} ({prediction['confidence']:.2%})")
             return jsonify(prediction)
