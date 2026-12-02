@@ -29,12 +29,16 @@ const sendEmail = async (to, subject, html, extra = {}) => {
         ? (process.env.EMAILJS_WORKER_TEMPLATE_ID || process.env.EMAILJS_STATUS_TEMPLATE_ID || process.env.EMAILJS_RESOLVED_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_ID || process.env.TEMPLATE_ID || '').trim()
         : (process.env.EMAILJS_RESOLVED_TEMPLATE_ID || process.env.EMAILJS_STATUS_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_ID || process.env.TEMPLATE_ID || '').trim());
 
-  const emailjsPublicKey = (process.env.EMAILJS_PUBLIC_KEY || process.env.PUBLIC_KEY || process.env.EMAILJS_USER_ID || process.env.USER_ID || process.env.VITE_EMAILJS_PUBLIC_KEY || '').trim();
-  const emailjsPrivateKey = (process.env.EMAILJS_PRIVATE_KEY || process.env.PRIVATE_KEY || process.env.EMAILJS_ACCESS_TOKEN || process.env.ACCESS_TOKEN || '').trim();
+  const emailjsPublicKey = isWorkerAssign
+    ? (process.env.EMAILJS_WORKER_PUBLIC_KEY || process.env.EMAILJS_PUBLIC_KEY || process.env.PUBLIC_KEY || process.env.EMAILJS_USER_ID || process.env.USER_ID || process.env.VITE_EMAILJS_PUBLIC_KEY || '').trim()
+    : (process.env.EMAILJS_PUBLIC_KEY || process.env.PUBLIC_KEY || process.env.EMAILJS_USER_ID || process.env.USER_ID || process.env.VITE_EMAILJS_PUBLIC_KEY || '').trim();
+  const emailjsPrivateKey = isWorkerAssign
+    ? (process.env.EMAILJS_WORKER_PRIVATE_KEY || process.env.EMAILJS_PRIVATE_KEY || process.env.PRIVATE_KEY || process.env.EMAILJS_ACCESS_TOKEN || process.env.ACCESS_TOKEN || '').trim()
+    : (process.env.EMAILJS_PRIVATE_KEY || process.env.PRIVATE_KEY || process.env.EMAILJS_ACCESS_TOKEN || process.env.ACCESS_TOKEN || '').trim();
 
   if (emailjsServiceId && emailjsTemplateId) {
     try {
-      console.log(`[Email] Sending via EmailJS REST API to ${recipient}... (type: ${isOtp ? 'otp' : 'resolved/status'}, service: ${emailjsServiceId}, template: ${emailjsTemplateId})`);
+      console.log(`[Email] Sending via EmailJS REST API to ${recipient}... (type: ${isOtp ? 'otp' : isWorkerAssign ? 'worker_assign' : 'resolved/status'}, service: ${emailjsServiceId}, template: ${emailjsTemplateId})`);
       const payload = {
         service_id: emailjsServiceId,
         template_id: emailjsTemplateId,
