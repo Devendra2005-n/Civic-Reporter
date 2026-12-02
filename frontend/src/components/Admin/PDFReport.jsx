@@ -36,7 +36,7 @@ const PDFReport = React.forwardRef(({ complaint }, ref) => {
       {/* Subject Line */}
       <div className="mb-8">
         <p className="font-bold text-gray-900">
-          Subject: Complaint regarding {complaint.problemType.toLowerCase()} at {complaint.locationAddress || 'specified location'}
+          Subject: Complaint regarding {(complaint.problemType || 'Civic Issue').toLowerCase()} at {complaint.locationAddress || 'specified location'}
         </p>
       </div>
 

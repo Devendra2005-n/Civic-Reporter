@@ -5,7 +5,7 @@
  * Allows users to upvote existing complaints or submit anyway.
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   AlertTriangle, ThumbsUp, Plus, X, MapPin, Clock, 
@@ -28,6 +28,10 @@ const DuplicateModal = ({
   const [upvotingId, setUpvotingId] = useState(null);
   const [upvotedIds, setUpvotedIds] = useState(new Set());
   const [localComplaints, setLocalComplaints] = useState(similarComplaints);
+
+  useEffect(() => {
+    setLocalComplaints(similarComplaints);
+  }, [similarComplaints]);
 
   if (!isOpen) return null;
 

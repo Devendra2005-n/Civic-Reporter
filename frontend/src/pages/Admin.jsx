@@ -17,7 +17,8 @@ import {
   PieChart, Pie, Cell, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, 
   BarChart, Bar, XAxis, YAxis, CartesianGrid 
 } from 'recharts';
-import { GoogleMap, useJsApiLoader, InfoWindowF } from '@react-google-maps/api';
+import { GoogleMap, InfoWindowF } from '@react-google-maps/api';
+import { useSharedGoogleMaps } from '../config/googleMaps';
 import AdvancedMarker from '../components/AdvancedMarker';
 import html2pdf from 'html2pdf.js';
 import PDFReport from '../components/Admin/PDFReport';
@@ -58,8 +59,6 @@ const PRIORITY_COLORS = {
 };
 
 // Department visual styling & icon metadata
-const GOOGLE_MAPS_LIBRARIES = ['marker'];
-const GOOGLE_MAPS_IDS = ['civic_map'];
 
 const DEPT_META = {
   'Road & Infrastructure Department': { icon: '🛣️', bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200' },
@@ -248,17 +247,14 @@ const Admin = () => {
 
   const severityValue = { High: 3, Medium: 2, Low: 1 };
 
-  const { isLoaded } = useJsApiLoader({
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
-    mapIds: GOOGLE_MAPS_IDS,
-    libraries: GOOGLE_MAPS_LIBRARIES
-  });
+  const { isLoaded, loadError } = useSharedGoogleMaps();
 
   const fetchComplaints = async (isManual = false) => {
     if (isManual) setIsRefreshing(true);
     try {
       const res = await getComplaints();
-      const sorted = res.data.sort((a, b) => {
+      const list = Array.isArray(res.data) ? [...res.data] : [];
+      const sorted = list.sort((a, b) => {
         const valA = severityValue[a.severity] || severityValue[a.severity?.charAt(0).toUpperCase() + a.severity?.slice(1)] || 2;
         const valB = severityValue[b.severity] || severityValue[b.severity?.charAt(0).toUpperCase() + b.severity?.slice(1)] || 2;
         if (valA !== valB) {
@@ -966,8 +962,6 @@ const Admin = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 space-y-6 overflow-hidden">
-        <AnimatePresence mode="wait">
-          
           {/* TAB 1: DASHBOARD */}
           {activeTab === 'dashboard' && (
             <motion.div 
@@ -2073,7 +2067,11 @@ const Admin = () => {
               </div>
 
               <div className="flex-1 bg-white rounded-2xl overflow-hidden border border-[#E2E8F0] shadow-xs relative">
-                {!isLoaded ? (
+                {loadError ? (
+                  <div className="w-full h-full flex items-center justify-center bg-[#F8FAFC] text-xs text-[#64748B]">
+                    Map preview unavailable.
+                  </div>
+                ) : !isLoaded ? (
                   <div className="w-full h-full flex items-center justify-center bg-[#F8FAFC]">
                     <div className="w-8 h-8 border-3 border-[#0284C7] border-t-transparent rounded-full animate-spin" />
                   </div>
@@ -2099,7 +2097,7 @@ const Admin = () => {
                         );
                       })}
 
-                    {selectedMapMarker && (
+                    {selectedMapMarker && selectedMapMarker.location?.lat != null && selectedMapMarker.location?.lng != null && (
                       <InfoWindowF
                         position={{ lat: selectedMapMarker.location.lat, lng: selectedMapMarker.location.lng }}
                         onCloseClick={() => setSelectedMapMarker(null)}
@@ -2377,8 +2375,6 @@ const Admin = () => {
               </div>
             </motion.div>
           )}
-
-        </AnimatePresence>
       </main>
 
       {/* Multipurpose Action Modal */}
@@ -2741,11 +2737,14 @@ const Admin = () => {
                       className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 bg-white"
                     >
                       <option value="">-- Choose Worker to Assign --</option>
-                      {workers.map(w => (
-                        <option key={w._id} value={w._id}>
-                          {w.name} ({w.department}) - {w.city} | Active Tasks: {w.activeTasksCount || 0} [{w.status}]
-                        </option>
-                      ))}
+                      {workers.map(w => {
+                        const wid = w._id || w.id;
+                        return (
+                          <option key={wid} value={wid}>
+                            {w.name} ({w.department}) - {w.city} | Active Tasks: {w.activeTasksCount || 0} [{w.status}]
+                          </option>
+                        );
+                      })}
                     </select>
                   )}
                 </div>

@@ -131,7 +131,7 @@ const Login = () => {
         </div>
 
         {/* Error Message */}
-        <AnimatePresence mode="wait">
+        <AnimatePresence>
           {error && (
             <motion.div
               initial={{ opacity: 0, height: 0, y: -5 }}

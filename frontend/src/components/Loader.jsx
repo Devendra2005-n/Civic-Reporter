@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Sparkles, Loader2, ScanSearch } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
@@ -44,18 +44,15 @@ const Loader = ({ text }) => {
       </div>
       
       <div className="flex flex-col items-center space-y-2 mt-4">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={displayText}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="flex items-center space-x-2 text-xl font-medium"
-          >
-            <Sparkles className="w-5 h-5 text-purple-400" />
-            <span className="text-gradient">{displayText}</span>
-          </motion.div>
-        </AnimatePresence>
+        <motion.div
+          key={displayText}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center space-x-2 text-xl font-medium"
+        >
+          <Sparkles className="w-5 h-5 text-purple-400" />
+          <span className="text-gradient">{displayText}</span>
+        </motion.div>
         
         <p className="text-sm text-gray-500 font-mono tracking-widest uppercase mt-4">
           Processing...

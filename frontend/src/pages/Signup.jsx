@@ -234,14 +234,13 @@ const Signup = () => {
         transition={{ duration: 0.4 }}
         className="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-md border border-[#E5E7EB] rounded-2xl shadow-xl p-7 sm:p-8"
       >
-        <AnimatePresence mode="wait">
+        <div>
           {/* ===================== STEP 1: REGISTRATION FORM ===================== */}
           {step === 1 && (
             <motion.div
               key="step1"
-              initial={{ opacity: 0, x: -16 }}
+              initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
               transition={{ duration: 0.2 }}
             >
               {/* Header */}
@@ -324,9 +323,8 @@ const Signup = () => {
           {step === 2 && (
             <motion.div
               key="step2"
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
               transition={{ duration: 0.2 }}
             >
               {/* Header */}
@@ -420,7 +418,7 @@ const Signup = () => {
               </div>
             </motion.div>
           )}
-        </AnimatePresence>
+        </div>
       </motion.div>
     </div>
   );

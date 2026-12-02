@@ -55,7 +55,7 @@ const MyComplaints = () => {
   const filteredComplaints = complaints.filter(c => 
     (c.problemType || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
     (c.description || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (c.id || c._id).toLowerCase().includes(searchTerm.toLowerCase())
+    String(c.id || c._id || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const solvedCount = complaints.filter(c => c.resolvedByUserId === user?.uid).length;

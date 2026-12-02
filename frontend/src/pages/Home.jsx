@@ -448,7 +448,7 @@ const Home = () => {
           <motion.div 
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, amount: 0.05 }}
             transition={{ duration: 0.6 }}
             className="mt-20 sm:mt-24 max-w-5xl mx-auto pt-10 border-t border-[#E5E7EB]/80"
           >
@@ -608,7 +608,7 @@ const Home = () => {
                 key={idx}
                 initial={{ opacity: 0, y: 15 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                viewport={{ once: true, amount: 0.05 }}
                 transition={{ duration: 0.4, delay: idx * 0.1 }}
                 className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E5E7EB] shadow-xs hover:border-[#BAE6FD] hover:shadow-sm transition-all"
               >
@@ -650,7 +650,7 @@ const Home = () => {
                 key={idx}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                viewport={{ once: true, amount: 0.05 }}
                 transition={{ duration: 0.5, delay: idx * 0.15 }}
                 className="bg-white rounded-2xl border border-[#E5E7EB] p-7 sm:p-8 flex flex-col justify-between hover:border-[#BAE6FD] hover:shadow-md transition-all group relative overflow-hidden"
               >

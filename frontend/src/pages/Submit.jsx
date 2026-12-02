@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
 import { AlertCircle, FileText, MapPin, Navigation, Building2, User, Download, CheckCircle2, ChevronRight, Globe, Shield, ChevronDown, Sparkles, ScanLine, Cpu, Zap, ArrowRight, Copy, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -14,7 +14,8 @@ import { auth } from '../config/firebase';
 import useUserLocation from '../hooks/useLocation';
 import exifr from 'exifr';
 import { getDepartment } from '../utils/departments';
-import { GoogleMap, useJsApiLoader } from '@react-google-maps/api';
+import { GoogleMap } from '@react-google-maps/api';
+import { useSharedGoogleMaps } from '../config/googleMaps';
 import AdvancedMarker from '../components/AdvancedMarker';
 import html2pdf from 'html2pdf.js';
 import MagneticButton from '../components/MagneticButton';
@@ -24,7 +25,6 @@ import { formatComplaintId } from '../utils/formatters';
 
 const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '1rem', position: 'relative' };
 const defaultCenter = { lat: 28.6139, lng: 77.2090 }; // Delhi as fallback
-const GOOGLE_MAPS_IDS = ['civic_map'];
 
 // Supported Indian languages for translation
 const LANGUAGES = [
@@ -106,10 +106,7 @@ const Submit = () => {
 
   const [mapInstance, setMapInstance] = useState(null);
 
-  const { isLoaded } = useJsApiLoader({
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
-    mapIds: GOOGLE_MAPS_IDS,
-  });
+  const { isLoaded, loadError } = useSharedGoogleMaps();
 
   const pdfRef = useRef();
   const bgVideoRef = useRef(null);
@@ -881,14 +878,12 @@ const Submit = () => {
         </motion.div>
       )}
 
-      <AnimatePresence mode="wait">
-        {step === 1 && (
+      {step === 1 && (
           <motion.div
             key="upload"
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.2 }}
           >
             <UploadBox onUpload={handleUpload} />
           </motion.div>
@@ -897,10 +892,9 @@ const Submit = () => {
         {step === 2 && (
           <motion.div
             key="loading"
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.2 }}
             className="flex justify-center flex-col items-center mt-12"
           >
             <AIScanningAnimation />
@@ -1068,7 +1062,9 @@ const Submit = () => {
                     <span>Exact Location</span>
                   </label>
                   <div className="p-1.5 rounded-2xl border border-[#E5E7EB] bg-[#F9FAFB] mb-2 overflow-hidden relative shadow-sm">
-                    {!isLoaded ? (
+                    {loadError ? (
+                      <div className="h-[280px] w-full flex items-center justify-center bg-white text-xs text-[#6B7280]">Map preview unavailable. Coordinates will still be submitted.</div>
+                    ) : !isLoaded ? (
                       <div className="h-[280px] w-full flex items-center justify-center bg-white"><Loader /></div>
                     ) : (
                       <GoogleMap
@@ -1314,7 +1310,6 @@ const Submit = () => {
             </div>
           </motion.div>
         )}
-      </AnimatePresence>
       </div>
     </div>
   );

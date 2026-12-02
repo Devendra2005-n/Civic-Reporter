@@ -3,7 +3,8 @@ import { motion, useInView, animate } from 'framer-motion';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import html2pdf from 'html2pdf.js';
 import toast from 'react-hot-toast';
-import { GoogleMap, useJsApiLoader, InfoWindowF } from '@react-google-maps/api';
+import { GoogleMap, InfoWindowF } from '@react-google-maps/api';
+import { useSharedGoogleMaps } from '../config/googleMaps';
 import AdvancedMarker from '../components/AdvancedMarker';
 import { getComplaints, editComplaint, deleteComplaint } from '../services/api';
 import ComplaintCard from '../components/ComplaintCard';
@@ -19,8 +20,6 @@ import { useLanguage } from '../context/LanguageContext';
 
 const mapContainerStyle = { width: '100%', height: '100%', borderRadius: '12px' };
 const defaultCenter = { lat: 28.6139, lng: 77.2090 };
-const GOOGLE_MAPS_LIBRARIES = ['marker'];
-const GOOGLE_MAPS_IDS = ['civic_map'];
 
 // Animated Counter Component
 const AnimatedCounter = ({ value, duration = 1.5 }) => {
@@ -102,17 +101,13 @@ const Dashboard = () => {
     }
   };
 
-  const { isLoaded } = useJsApiLoader({
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
-    mapIds: GOOGLE_MAPS_IDS,
-    libraries: GOOGLE_MAPS_LIBRARIES
-  });
+  const { isLoaded, loadError } = useSharedGoogleMaps();
 
   useEffect(() => {
     const fetchComplaints = async () => {
       try {
         const res = await getComplaints();
-        setComplaints(res.data);
+        setComplaints(Array.isArray(res.data) ? res.data : []);
       } catch (err) {
         console.error(err);
       } finally {
@@ -490,7 +485,11 @@ const Dashboard = () => {
 
         {showMap && (
           <div className="h-[280px] sm:h-[340px] rounded-lg overflow-hidden border border-[#E5E7EB] relative bg-[#F3F4F6]">
-            {!isLoaded ? (
+            {loadError ? (
+              <div className="w-full h-full flex items-center justify-center text-xs text-[#6B7280]">
+                Map preview unavailable.
+              </div>
+            ) : !isLoaded ? (
               <div className="w-full h-full flex items-center justify-center text-xs text-[#6B7280]">
                 Loading map...
               </div>
@@ -525,7 +524,7 @@ const Dashboard = () => {
                   );
                 })}
 
-                {selectedMarker && (
+                {selectedMarker && selectedMarker.location?.lat != null && selectedMarker.location?.lng != null && (
                   <InfoWindowF
                     position={{ lat: selectedMarker.location.lat, lng: selectedMarker.location.lng }}
                     onCloseClick={() => setSelectedMarker(null)}

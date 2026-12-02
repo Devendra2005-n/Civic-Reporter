@@ -1020,8 +1020,9 @@ const SORTED_KEYS = {
   hi: Object.keys(PHRASE_DICTIONARY.hi).sort((a, b) => b.length - a.length),
 };
 
-// Global WeakMap to store pristine original English text for text nodes
+// Global WeakMaps to store pristine original English text and last translated text for text nodes
 const originalTextMap = new WeakMap();
+const lastTranslatedMap = new WeakMap();
 
 // Guard flag to prevent MutationObserver recursive loops
 let isTranslating = false;
@@ -1074,8 +1075,11 @@ const translateDomTree = (root, lang) => {
           if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
           const parent = node.parentElement;
           if (!parent) return NodeFilter.FILTER_REJECT;
-          const tag = parent.tagName.toLowerCase();
-          if (tag === 'script' || tag === 'style' || tag === 'code' || tag === 'noscript') {
+          const tag = parent.tagName ? parent.tagName.toLowerCase() : '';
+          if (tag === 'script' || tag === 'style' || tag === 'code' || tag === 'noscript' || tag === 'svg' || tag === 'text' || tag === 'tspan') {
+            return NodeFilter.FILTER_REJECT;
+          }
+          if (parent.closest && (parent.closest('.gm-style') || parent.closest('svg'))) {
             return NodeFilter.FILTER_REJECT;
           }
           return NodeFilter.FILTER_ACCEPT;
@@ -1090,17 +1094,20 @@ const translateDomTree = (root, lang) => {
       if (lang === 'en') {
         if (originalTextMap.has(currentNode)) {
           const orig = originalTextMap.get(currentNode);
-          if (currentNode.nodeValue !== orig) {
+          // Only restore if React hasn't replaced the text node value itself
+          if (rawVal === lastTranslatedMap.get(currentNode) && currentNode.nodeValue !== orig) {
             currentNode.nodeValue = orig;
           }
         }
+        lastTranslatedMap.delete(currentNode);
       } else {
-        // If not recorded yet, or if React rendered a new English string
-        if (!originalTextMap.has(currentNode)) {
+        // Record original English text on first sight, or if React updated the node's text
+        if (!originalTextMap.has(currentNode) || (lastTranslatedMap.has(currentNode) && rawVal !== lastTranslatedMap.get(currentNode))) {
           originalTextMap.set(currentNode, rawVal);
         }
         const orig = originalTextMap.get(currentNode);
         const translated = translateString(orig, lang);
+        lastTranslatedMap.set(currentNode, translated);
         if (translated !== currentNode.nodeValue) {
           currentNode.nodeValue = translated;
         }

@@ -109,25 +109,22 @@ const Details = () => {
           <X className="w-6 h-6 text-white" />
         </button>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={lightboxIndex}
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            className="relative max-w-5xl max-h-[80vh] mx-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={images[lightboxIndex]?.url}
-              alt={images[lightboxIndex]?.label}
-              className="max-w-full max-h-[80vh] rounded-2xl object-contain"
-            />
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-black/60 backdrop-blur-md rounded-full text-white text-sm font-medium">
-              {images[lightboxIndex]?.label}
-            </div>
-          </motion.div>
-        </AnimatePresence>
+        <motion.div
+          key={lightboxIndex}
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="relative max-w-5xl max-h-[80vh] mx-4"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <img
+            src={images[lightboxIndex]?.url}
+            alt={images[lightboxIndex]?.label}
+            className="max-w-full max-h-[80vh] rounded-2xl object-contain"
+          />
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-black/60 backdrop-blur-md rounded-full text-white text-sm font-medium">
+            {images[lightboxIndex]?.label}
+          </div>
+        </motion.div>
 
         {images.length > 1 && (
           <>
@@ -448,22 +445,19 @@ const Details = () => {
               className="relative aspect-[16/10] max-h-[360px] w-full bg-[#F3F4F6] rounded-xl overflow-hidden group cursor-zoom-in border border-[#E5E7EB]"
               onClick={() => setShowLightbox(true)}
             >
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={showAfterImage ? 'after' : 'before'}
-                  initial={{ opacity: 0, scale: 1.02 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.3 }}
-                  className="absolute inset-0"
-                >
-                  <img 
-                    src={showAfterImage ? complaint.afterImageUrl : complaint.imageUrl} 
-                    alt="Civic Evidence" 
-                    className="w-full h-full object-cover"
-                  />
-                </motion.div>
-              </AnimatePresence>
+              <motion.div
+                key={showAfterImage ? 'after' : 'before'}
+                initial={{ opacity: 0, scale: 1.01 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.2 }}
+                className="absolute inset-0"
+              >
+                <img 
+                  src={showAfterImage ? complaint.afterImageUrl : complaint.imageUrl} 
+                  alt="Civic Evidence" 
+                  className="w-full h-full object-cover"
+                />
+              </motion.div>
               
               {/* Hover Overlay */}
               <div className="absolute inset-0 bg-black/30 backdrop-blur-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">

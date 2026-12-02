@@ -114,7 +114,7 @@ const AuthorityDashboard = () => {
                 </div>
               </div>
               <p className="text-sm text-gray-400 mb-4 flex-1">{c.location?.address || `${c.area}, ${c.city}`}</p>
-              <button onClick={() => navigate(`/authority/complaints/${c._id}`)} className="w-full bg-white/10 hover:bg-white/20 text-white py-2 rounded-lg transition-colors text-sm">
+              <button onClick={() => navigate(`/authority/complaint/${c._id}`)} className="w-full bg-white/10 hover:bg-white/20 text-white py-2 rounded-lg transition-colors text-sm">
                 View & Update
               </button>
             </div>

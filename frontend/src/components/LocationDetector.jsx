@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { MapPin, CheckCircle2, AlertCircle, Camera, Navigation, Loader2 } from 'lucide-react';
 
 const SOURCE_LABELS = {
@@ -25,13 +24,12 @@ const LocationDetector = ({ status, source, address, onManualSelect }) => {
   const sourceInfo = SOURCE_LABELS[source] || SOURCE_LABELS.MANUAL;
 
   return (
-    <AnimatePresence mode="wait">
+    <div>
       {status === 'detecting' && (
         <motion.div
           key="detecting"
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
           className="bg-[#F0F9FF] border border-[#BAE6FD] rounded-xl p-4 flex items-center space-x-3 shadow-sm"
         >
           <div className="relative">
@@ -117,7 +115,7 @@ const LocationDetector = ({ status, source, address, onManualSelect }) => {
           <p className="text-xs text-[#991B1B]">Location detection failed. Using browser location as fallback.</p>
         </motion.div>
       )}
-    </AnimatePresence>
+    </div>
   );
 };
 

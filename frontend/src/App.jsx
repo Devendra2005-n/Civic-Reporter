@@ -1,9 +1,10 @@
+import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
+import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
 import Submit from './pages/Submit';
 import Dashboard from './pages/Dashboard';
@@ -11,19 +12,28 @@ import Details from './pages/Details';
 import Admin from './pages/Admin';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
-import MyComplaints from './pages/MyComplaints';
 import AuthorityLogin from './pages/authority/Login';
 import AuthorityDashboard from './pages/authority/Dashboard';
 import AuthorityComplaintDetail from './pages/authority/ComplaintDetail';
 // FAB removed — report buttons already exist in Navbar and Dashboard
 import SmoothScroll from './components/SmoothScroll';
 
-const AnimatedRoutes = () => {
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname]);
+
+  return null;
+};
+
+const AppRoutes = () => {
   const location = useLocation();
-  
+
   return (
-    <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
+    <ErrorBoundary resetKey={location.pathname}>
+      <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
@@ -52,8 +62,10 @@ const AnimatedRoutes = () => {
         <Route path="/authority/login" element={<AuthorityLogin />} />
         <Route path="/authority/dashboard" element={<AuthorityDashboard />} />
         <Route path="/authority/complaint/:id" element={<AuthorityComplaintDetail />} />
+        <Route path="/authority/complaints/:id" element={<AuthorityComplaintDetail />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </AnimatePresence>
+    </ErrorBoundary>
   );
 };
 
@@ -61,22 +73,25 @@ const AnimatedRoutes = () => {
 
 function App() {
   return (
-    <Router>
-      <LanguageProvider>
-        <AuthProvider>
-          <SmoothScroll>
-            <div className="relative min-h-screen bg-[#F9FAFB] text-[#334155] font-sans selection:bg-[#E0F2FE] selection:text-[#0284C7] overflow-x-hidden">
-              
-              <Navbar />
-              
-              <main className="relative z-10 w-full h-full">
-                <AnimatedRoutes />
-              </main>
-            </div>
-          </SmoothScroll>
-        </AuthProvider>
-      </LanguageProvider>
-    </Router>
+    <ErrorBoundary>
+      <Router>
+        <ScrollToTop />
+        <LanguageProvider>
+          <AuthProvider>
+            <SmoothScroll>
+              <div className="relative min-h-screen bg-[#F9FAFB] text-[#334155] font-sans selection:bg-[#E0F2FE] selection:text-[#0284C7] overflow-x-hidden">
+                
+                <Navbar />
+                
+                <main className="relative z-10 w-full h-full">
+                  <AppRoutes />
+                </main>
+              </div>
+            </SmoothScroll>
+          </AuthProvider>
+        </LanguageProvider>
+      </Router>
+    </ErrorBoundary>
   );
 }
 
