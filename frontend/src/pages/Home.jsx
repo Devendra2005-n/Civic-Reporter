@@ -9,11 +9,194 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { getPublicStats, getComplaints } from '../services/api';
+
+const classifyCategory = (problemType = '') => {
+  const lower = String(problemType).toLowerCase();
+  if (
+    lower.includes('pothole') ||
+    lower.includes('road') ||
+    lower.includes('asphalt') ||
+    lower.includes('manhole') ||
+    lower.includes('pavement')
+  ) {
+    return 'potholes';
+  }
+  if (
+    lower.includes('garbage') ||
+    lower.includes('waste') ||
+    lower.includes('trash') ||
+    lower.includes('sanitation') ||
+    lower.includes('litter') ||
+    lower.includes('dump')
+  ) {
+    return 'garbage';
+  }
+  if (
+    lower.includes('streetlight') ||
+    lower.includes('light') ||
+    lower.includes('lamp') ||
+    lower.includes('pole') ||
+    lower.includes('electric')
+  ) {
+    return 'streetlights';
+  }
+  if (
+    lower.includes('water') ||
+    lower.includes('pipe') ||
+    lower.includes('leak') ||
+    lower.includes('supply')
+  ) {
+    return 'water';
+  }
+  if (
+    lower.includes('drain') ||
+    lower.includes('sewer') ||
+    lower.includes('gutter') ||
+    lower.includes('flood') ||
+    lower.includes('overflow')
+  ) {
+    return 'drainage';
+  }
+  return 'public';
+};
+
+const computeStatsFromComplaints = (complaints = []) => {
+  const totalComplaints = complaints.length;
+  let resolvedComplaints = 0;
+  const areaSet = new Set();
+  const reporterSet = new Set();
+  const monthlyReporterSet = new Set();
+  const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  let responseHoursSum = 0;
+  let respondedCount = 0;
+
+  const categories = {
+    potholes: { total: 0, resolved: 0 },
+    garbage: { total: 0, resolved: 0 },
+    streetlights: { total: 0, resolved: 0 },
+    water: { total: 0, resolved: 0 },
+    drainage: { total: 0, resolved: 0 },
+    public: { total: 0, resolved: 0 },
+  };
+
+  for (const c of complaints) {
+    const isResolved = c.status === 'Resolved';
+    if (isResolved) resolvedComplaints += 1;
+
+    const areaKey = (c.area || c.city || c.authorityBody || c.district || '')
+      .trim()
+      .toLowerCase();
+    if (areaKey) areaSet.add(areaKey);
+
+    const reporterKey = (c.userEmail || c.userId || '').trim().toLowerCase();
+    if (reporterKey && reporterKey !== 'anonymous') {
+      reporterSet.add(reporterKey);
+      const createdMs = c.createdAt ? new Date(c.createdAt).getTime() : 0;
+      if (createdMs >= thirtyDaysAgo) {
+        monthlyReporterSet.add(reporterKey);
+      }
+    }
+
+    const catKey = classifyCategory(c.problemType);
+    categories[catKey].total += 1;
+    if (isResolved) categories[catKey].resolved += 1;
+
+    const createdMs = c.createdAt ? new Date(c.createdAt).getTime() : NaN;
+    if (Number.isFinite(createdMs)) {
+      let respMs = null;
+      if (c.assignedAt) {
+        const t = new Date(c.assignedAt).getTime();
+        if (Number.isFinite(t) && t >= createdMs) respMs = t;
+      } else if (Array.isArray(c.timeline) && c.timeline.length > 1) {
+        const initStatus = c.timeline[0]?.status;
+        const entry = c.timeline.slice(1).find(
+          (e) => e?.timestamp && (e.updatedBy !== 'System' || e.status !== initStatus)
+        );
+        if (entry) {
+          const t = new Date(entry.timestamp).getTime();
+          if (Number.isFinite(t) && t >= createdMs) respMs = t;
+        }
+      } else if (isResolved && c.resolvedAt) {
+        const t = new Date(c.resolvedAt).getTime();
+        if (Number.isFinite(t) && t >= createdMs) respMs = t;
+      }
+
+      if (respMs !== null) {
+        responseHoursSum += (respMs - createdMs) / 3600000;
+        respondedCount += 1;
+      }
+    }
+  }
+
+  return {
+    totalComplaints,
+    resolvedComplaints,
+    resolutionRate:
+      totalComplaints > 0
+        ? Number(((resolvedComplaints / totalComplaints) * 100).toFixed(1))
+        : 0,
+    areasCovered: areaSet.size,
+    avgResponseHours:
+      respondedCount > 0 ? Number((responseHoursSum / respondedCount).toFixed(1)) : null,
+    respondedCount,
+    languagesCount: 13,
+    activeCitizens: reporterSet.size,
+    monthlyCitizens: monthlyReporterSet.size,
+    categories,
+  };
+};
+
+const formatAvgResponse = (hours) => {
+  if (hours === null || hours === undefined) return '—';
+  if (hours < 1) return '< 1 hr';
+  if (hours < 24) return `${hours < 10 ? hours.toFixed(1) : Math.round(hours)} hrs`;
+  return `${(hours / 24).toFixed(1)} days`;
+};
+
+const formatCompactCount = (count) => {
+  if (!count) return '0';
+  if (count >= 1000) return `+${(count / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+  return String(count);
+};
 
 const Home = () => {
   const { isAdmin } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const [liveStats, setLiveStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchLiveStats = async () => {
+      try {
+        try {
+          const res = await getPublicStats();
+          if (isMounted && res?.data && typeof res.data.totalComplaints === 'number') {
+            setLiveStats(res.data);
+            return;
+          }
+        } catch {
+          // Fallback to /complaints if /complaints/stats is not available
+        }
+
+        const res = await getComplaints();
+        if (isMounted && Array.isArray(res?.data)) {
+          setLiveStats(computeStatsFromComplaints(res.data));
+        }
+      } catch (err) {
+        console.error('Failed to fetch home statistics:', err);
+      } finally {
+        if (isMounted) setStatsLoading(false);
+      }
+    };
+
+    fetchLiveStats();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Video streams configuration
   const videoClips = [
@@ -86,20 +269,72 @@ const Home = () => {
     setIsMuted(!isMuted);
   };
 
+  const totalCount = liveStats?.totalComplaints ?? 0;
+  const resolvedCount = liveStats?.resolvedComplaints ?? 0;
+  const rateVal = liveStats?.resolutionRate ?? 0;
+  const rateFormatted = rateVal % 1 === 0 ? `${rateVal}%` : `${rateVal.toFixed(1)}%`;
+  const areasCount = liveStats?.areasCovered ?? 0;
+  const activeCitizensCount = liveStats?.activeCitizens ?? 0;
+  const monthlyCitizensCount = liveStats?.monthlyCitizens ?? 0;
+
+  const formatCategoryBadge = (catId) => {
+    if (statsLoading) return '...';
+    const cat = liveStats?.categories?.[catId];
+    if (!cat) return '0 reported';
+    if (cat.resolved > 0) return `${cat.resolved.toLocaleString()} resolved`;
+    return `${cat.total.toLocaleString()} reported`;
+  };
+
   const stats = [
-    { value: '24,500+', label: t('home_stat_resolved', 'Issues Resolved'), sub: t('home_stat_resolved_sub', 'Across 65+ municipal wards'), icon: CheckCircle2, color: 'text-[#16A34A]' },
-    { value: '94.8%', label: t('home_stat_rate', 'Resolution Rate'), sub: t('home_stat_rate_sub', 'Within 7 business days'), icon: Activity, color: 'text-[#0284C7]' },
-    { value: '< 48 hrs', label: t('home_stat_resp', 'Avg. First Response'), sub: t('home_stat_resp_sub', 'Direct municipal intake'), icon: Clock, color: 'text-[#D97706]' },
-    { value: '13 Languages', label: t('home_stat_pet', 'Automated Petitions'), sub: t('home_stat_pet_sub', 'Formal local language letters'), icon: Globe, color: 'text-[#7C3AED]' },
+    {
+      value: statsLoading ? '...' : resolvedCount.toLocaleString(),
+      label: t('home_stat_resolved', 'Issues Resolved'),
+      sub: statsLoading
+        ? 'Loading live data...'
+        : areasCount > 0
+          ? t('home_stat_resolved_sub', 'Across {count} areas & wards').replace('{count}', areasCount.toLocaleString())
+          : t('home_stat_resolved_sub_total', 'Out of {count} total reports').replace('{count}', totalCount.toLocaleString()),
+      icon: CheckCircle2,
+      color: 'text-[#16A34A]'
+    },
+    {
+      value: statsLoading ? '...' : rateFormatted,
+      label: t('home_stat_rate', 'Resolution Rate'),
+      sub: statsLoading
+        ? 'Loading live data...'
+        : t('home_stat_rate_sub', '{resolved} of {total} resolved')
+            .replace('{resolved}', resolvedCount.toLocaleString())
+            .replace('{total}', totalCount.toLocaleString()),
+      icon: Activity,
+      color: 'text-[#0284C7]'
+    },
+    {
+      value: statsLoading ? '...' : formatAvgResponse(liveStats?.avgResponseHours),
+      label: t('home_stat_resp', 'Avg. First Response'),
+      sub: statsLoading
+        ? 'Loading live data...'
+        : liveStats?.respondedCount > 0
+          ? t('home_stat_resp_sub_tracked', 'Based on {count} tracked reports').replace('{count}', liveStats.respondedCount.toLocaleString())
+          : t('home_stat_resp_sub', 'Direct municipal intake'),
+      icon: Clock,
+      color: 'text-[#D97706]'
+    },
+    {
+      value: `${liveStats?.languagesCount ?? 13} Languages`,
+      label: t('home_stat_pet', 'Automated Petitions'),
+      sub: t('home_stat_pet_sub', 'Formal local language letters'),
+      icon: Globe,
+      color: 'text-[#7C3AED]'
+    },
   ];
 
   const categories = [
-    { id: 'potholes', name: t('cat_roads_potholes', 'Roads & Potholes'), icon: AlertTriangle, color: '#F97316', bg: '#FFF7ED', border: '#FED7AA', count: '8.4k resolved', desc: t('cat_roads_desc', 'Potholes, broken asphalt, uneven road surfaces, missing manhole covers.') },
-    { id: 'garbage', name: t('cat_waste_sanitation', 'Waste & Sanitation'), icon: Trash2, color: '#16A34A', bg: '#F0FDF4', border: '#BBF7D0', count: '6.1k resolved', desc: t('cat_waste_desc', 'Overflowing dumpsters, public littering, uncollected residential waste.') },
-    { id: 'streetlights', name: t('cat_streetlights_poles', 'Streetlights & Poles'), icon: Lightbulb, color: '#D97706', bg: '#FFFBEB', border: '#FDE68A', count: '4.2k resolved', desc: t('cat_streetlights_desc', 'Dark road stretches, blinking lamps, hazardous exposed electrical cables.') },
-    { id: 'water', name: t('cat_water_pipelines', 'Water & Pipelines'), icon: Droplets, color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD', count: '3.8k resolved', desc: t('cat_water_desc', 'Burst supply mains, low pressure, contaminated municipal drinking water.') },
-    { id: 'drainage', name: t('cat_drainage_sewage', 'Drainage & Sewage'), icon: Layers, color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE', count: '2.0k resolved', desc: t('cat_drainage_desc', 'Blocked storm gutters, stagnant rainwater, overflowing sewer lines.') },
-    { id: 'public', name: t('cat_public_hazards', 'Public Hazards'), icon: Shield, color: '#4B5563', bg: '#F3F4F6', border: '#E5E7EB', count: '1.5k resolved', desc: t('cat_public_desc', 'Illegal encroachments, damaged footpaths, fallen branches, safety hazards.') }
+    { id: 'potholes', name: t('cat_roads_potholes', 'Roads & Potholes'), icon: AlertTriangle, color: '#F97316', bg: '#FFF7ED', border: '#FED7AA', count: formatCategoryBadge('potholes'), desc: t('cat_roads_desc', 'Potholes, broken asphalt, uneven road surfaces, missing manhole covers.') },
+    { id: 'garbage', name: t('cat_waste_sanitation', 'Waste & Sanitation'), icon: Trash2, color: '#16A34A', bg: '#F0FDF4', border: '#BBF7D0', count: formatCategoryBadge('garbage'), desc: t('cat_waste_desc', 'Overflowing dumpsters, public littering, uncollected residential waste.') },
+    { id: 'streetlights', name: t('cat_streetlights_poles', 'Streetlights & Poles'), icon: Lightbulb, color: '#D97706', bg: '#FFFBEB', border: '#FDE68A', count: formatCategoryBadge('streetlights'), desc: t('cat_streetlights_desc', 'Dark road stretches, blinking lamps, hazardous exposed electrical cables.') },
+    { id: 'water', name: t('cat_water_pipelines', 'Water & Pipelines'), icon: Droplets, color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD', count: formatCategoryBadge('water'), desc: t('cat_water_desc', 'Burst supply mains, low pressure, contaminated municipal drinking water.') },
+    { id: 'drainage', name: t('cat_drainage_sewage', 'Drainage & Sewage'), icon: Layers, color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE', count: formatCategoryBadge('drainage'), desc: t('cat_drainage_desc', 'Blocked storm gutters, stagnant rainwater, overflowing sewer lines.') },
+    { id: 'public', name: t('cat_public_hazards', 'Public Hazards'), icon: Shield, color: '#4B5563', bg: '#F3F4F6', border: '#E5E7EB', count: formatCategoryBadge('public'), desc: t('cat_public_desc', 'Illegal encroachments, damaged footpaths, fallen branches, safety hazards.') }
   ];
 
   const workflowSteps = [
@@ -235,12 +470,16 @@ const Home = () => {
                     RS
                   </div>
                   <div className="w-8 h-8 rounded-full bg-[#475569] text-white flex items-center justify-center text-xs font-bold border-2 border-white shadow-xs">
-                    +8k
+                    {statsLoading ? '...' : formatCompactCount(activeCitizensCount)}
                   </div>
                 </div>
 
                 <div className="text-xs">
-                  <p className="font-bold text-[#0F172A]">{t('hero_citizens_count')}</p>
+                  <p className="font-bold text-[#0F172A]">
+                    {statsLoading
+                      ? 'Loading citizen stats...'
+                      : t('hero_citizens_count', 'Joined by {count} Active Citizens').replace('{count}', activeCitizensCount.toLocaleString())}
+                  </p>
                   <p className="text-[#6B7280]">{t('hero_free_text')}</p>
                 </div>
               </motion.div>
@@ -872,9 +1111,19 @@ const Home = () => {
                   <div className="w-8 h-8 rounded-full bg-[#0284C7] text-white flex items-center justify-center text-xs font-bold border-2 border-white">DP</div>
                   <div className="w-8 h-8 rounded-full bg-[#16A34A] text-white flex items-center justify-center text-xs font-bold border-2 border-white">SK</div>
                   <div className="w-8 h-8 rounded-full bg-[#F59E0B] text-white flex items-center justify-center text-xs font-bold border-2 border-white">RM</div>
-                  <div className="w-8 h-8 rounded-full bg-[#64748B] text-white flex items-center justify-center text-xs font-bold border-2 border-white">+5k</div>
+                  <div className="w-8 h-8 rounded-full bg-[#64748B] text-white flex items-center justify-center text-xs font-bold border-2 border-white">
+                    {statsLoading ? '...' : formatCompactCount(monthlyCitizensCount > 0 ? monthlyCitizensCount : activeCitizensCount)}
+                  </div>
                 </div>
-                <span className="text-xs font-medium text-[#4B5563]">Over 5,000 active citizens participating this month</span>
+                <span className="text-xs font-medium text-[#4B5563]">
+                  {statsLoading
+                    ? 'Loading active citizen participation...'
+                    : monthlyCitizensCount > 0
+                      ? `${monthlyCitizensCount.toLocaleString()} active ${monthlyCitizensCount === 1 ? 'citizen' : 'citizens'} participating this month`
+                      : activeCitizensCount > 0
+                        ? `${activeCitizensCount.toLocaleString()} registered & active citizens on Civic Reporter`
+                        : 'Open platform for all citizens in your ward'}
+                </span>
               </div>
             </div>
 

@@ -4,3 +4,7 @@ flask-cors
 Pillow
 requests
 numpy
+torch
+torchvision
+open-clip-torch
+truststore

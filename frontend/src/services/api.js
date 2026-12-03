@@ -89,6 +89,10 @@ export const getComplaints = async () => {
   return await api.get('/complaints');
 };
 
+export const getPublicStats = async () => {
+  return await api.get('/complaints/stats');
+};
+
 export const getComplaintById = async (id) => {
   return await api.get(`/complaints/${id}`);
 };

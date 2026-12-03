@@ -6,6 +6,7 @@ import Complaint from "../models/Complaint.js";
 import { supportedLanguages } from "../data/authorityData.js";
 import { generateLetterTemplate } from "../utils/localization.js";
 import { predictImage } from "../services/mlService.js";
+import { verifyCivicWithClip } from "../services/clipGatekeeper.js";
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -204,6 +205,38 @@ CRITICAL VALIDATION INSTRUCTIONS:
       imageValidation.isValid = false;
       imageValidation.isNoProblem = true;
       imageValidation.isUiScreenshot = false;
+    } else {
+      // Zero-shot CLIP Gatekeeper: rejects non-civic photos (people, vehicles, tiles, walls, home, etc.)
+      // without altering the trained ONNX model, clean_road check, UI screenshot check, or duplicate check.
+      const clipCheck = await verifyCivicWithClip(imageUrl);
+      if (clipCheck) {
+        console.log("CLIP Gatekeeper Result:", clipCheck);
+        imageValidation.clipVerification = clipCheck;
+
+        if (!clipCheck.isRealCivicIssue) {
+          imageValidation.isValid = false;
+          imageValidation.isNoProblem = false;
+          imageValidation.isUiScreenshot = false;
+          imageValidation.reason = clipCheck.reason || "Not Real Civic Issue";
+          imageValidation.detectedContent = clipCheck.detectedNonCivic
+            ? `Non-Civic Image (${clipCheck.detectedNonCivic})`
+            : "Non-Civic Content";
+        } else if (
+          parsed.problemType === "other" &&
+          clipCheck.suggestedCategory === "water_leakage" &&
+          clipCheck.bestCivicScore >= 0.23
+        ) {
+          // Allow real water leakage photos when ONNX falls back to "other" (since water_leakage isn't a separate ONNX class)
+          parsed.problemType = "water_leakage";
+          parsed.description = `Detected water pipe leakage (${Math.round(clipCheck.bestCivicScore * 100)}% CLIP match).`;
+          imageValidation.isValid = true;
+          imageValidation.reason = clipCheck.reason;
+          imageValidation.detectedContent = "Civic Issue: Water Leakage";
+        } else if (parsed.problemType === "other") {
+          imageValidation.isValid = false;
+          imageValidation.reason = "Not Real Civic Issue: Unable to confirm a valid civic defect.";
+        }
+      }
     }
 
     // Priority calculation

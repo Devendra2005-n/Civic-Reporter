@@ -141,6 +141,21 @@ def predict_endpoint():
         return jsonify({"error": str(e)}), 500
 
 
+@app.route('/verify-civic', methods=['POST'])
+def verify_civic_endpoint():
+    data = request.json or {}
+    image_url = data.get("imageUrl", "")
+    if not image_url:
+        return jsonify({"error": "No imageUrl provided"}), 400
+    try:
+        from clip_gatekeeper import verify_image
+        result = verify_image(image_url)
+        return jsonify(result)
+    except Exception as e:
+        print(f"CLIP verification error: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
 @app.route('/health', methods=['GET'])
 def health_check():
     return jsonify({

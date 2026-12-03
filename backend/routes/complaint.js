@@ -1,10 +1,219 @@
 import express from "express";
 import Complaint from "../models/Complaint.js";
 import Notification from "../models/Notification.js";
+import admin from "../config/firebaseAdmin.js";
 import { authMiddleware, adminMiddleware } from "../middleware/auth.js";
 import sendEmail from "../utils/sendEmail.js";
+import { supportedLanguages } from "../data/authorityData.js";
 
 const router = express.Router();
+
+const CATEGORY_KEYS = ["potholes", "garbage", "streetlights", "water", "drainage", "public"];
+
+const classifyCategory = (problemType = "") => {
+  const lower = String(problemType).toLowerCase();
+  if (
+    lower.includes("pothole") ||
+    lower.includes("road") ||
+    lower.includes("asphalt") ||
+    lower.includes("manhole") ||
+    lower.includes("pavement")
+  ) {
+    return "potholes";
+  }
+  if (
+    lower.includes("garbage") ||
+    lower.includes("waste") ||
+    lower.includes("trash") ||
+    lower.includes("sanitation") ||
+    lower.includes("litter") ||
+    lower.includes("dump")
+  ) {
+    return "garbage";
+  }
+  if (
+    lower.includes("streetlight") ||
+    lower.includes("light") ||
+    lower.includes("lamp") ||
+    lower.includes("pole") ||
+    lower.includes("electric")
+  ) {
+    return "streetlights";
+  }
+  if (
+    lower.includes("water") ||
+    lower.includes("pipe") ||
+    lower.includes("leak") ||
+    lower.includes("supply")
+  ) {
+    return "water";
+  }
+  if (
+    lower.includes("drain") ||
+    lower.includes("sewer") ||
+    lower.includes("gutter") ||
+    lower.includes("flood") ||
+    lower.includes("overflow")
+  ) {
+    return "drainage";
+  }
+  return "public";
+};
+
+const getFirstResponseTimestamp = (complaint) => {
+  const createdTime = complaint.createdAt ? new Date(complaint.createdAt).getTime() : NaN;
+  if (!Number.isFinite(createdTime)) return null;
+
+  if (complaint.assignedAt) {
+    const assignedTime = new Date(complaint.assignedAt).getTime();
+    if (Number.isFinite(assignedTime) && assignedTime >= createdTime) {
+      return assignedTime;
+    }
+  }
+
+  if (Array.isArray(complaint.timeline) && complaint.timeline.length > 1) {
+    const initialStatus = complaint.timeline[0]?.status;
+    const responseEntry = complaint.timeline.slice(1).find(
+      (entry) =>
+        entry?.timestamp &&
+        (entry.updatedBy !== "System" || entry.status !== initialStatus)
+    );
+    if (responseEntry) {
+      const entryTime = new Date(responseEntry.timestamp).getTime();
+      if (Number.isFinite(entryTime) && entryTime >= createdTime) {
+        return entryTime;
+      }
+    }
+  }
+
+  if (complaint.status === "Resolved" && complaint.resolvedAt) {
+    const resolvedTime = new Date(complaint.resolvedAt).getTime();
+    if (Number.isFinite(resolvedTime) && resolvedTime >= createdTime) {
+      return resolvedTime;
+    }
+  }
+
+  return null;
+};
+
+// 🚀 GET PUBLIC PLATFORM STATS (Aggregated live numbers for Home Page)
+router.get("/stats", async (req, res) => {
+  try {
+    const complaints = await Complaint.find(
+      {},
+      "status problemType area city district authorityBody userId userEmail createdAt assignedAt resolvedAt timeline"
+    ).lean();
+
+    const totalComplaints = complaints.length;
+    let resolvedComplaints = 0;
+    let inProgressComplaints = 0;
+    let pendingComplaints = 0;
+
+    const areaSet = new Set();
+    const reporterSet = new Set();
+    const monthlyReporterSet = new Set();
+    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+
+    let responseHoursSum = 0;
+    let respondedCount = 0;
+
+    const categories = Object.fromEntries(
+      CATEGORY_KEYS.map((key) => [key, { total: 0, resolved: 0 }])
+    );
+
+    for (const c of complaints) {
+      const isResolved = c.status === "Resolved";
+      if (isResolved) {
+        resolvedComplaints += 1;
+      } else if (
+        c.status === "In Progress" ||
+        c.status === "IN_PROGRESS" ||
+        c.status === "Assigned"
+      ) {
+        inProgressComplaints += 1;
+      } else {
+        pendingComplaints += 1;
+      }
+
+      const areaKey = (c.area || c.city || c.authorityBody || c.district || "")
+        .trim()
+        .toLowerCase();
+      if (areaKey) areaSet.add(areaKey);
+
+      const reporterKey = (c.userEmail || c.userId || "").trim().toLowerCase();
+      if (reporterKey && reporterKey !== "anonymous") {
+        reporterSet.add(reporterKey);
+        const createdMs = c.createdAt ? new Date(c.createdAt).getTime() : 0;
+        if (createdMs >= thirtyDaysAgo) {
+          monthlyReporterSet.add(reporterKey);
+        }
+      }
+
+      const categoryKey = classifyCategory(c.problemType);
+      categories[categoryKey].total += 1;
+      if (isResolved) {
+        categories[categoryKey].resolved += 1;
+      }
+
+      const respTs = getFirstResponseTimestamp(c);
+      if (respTs !== null) {
+        const createdMs = new Date(c.createdAt).getTime();
+        responseHoursSum += (respTs - createdMs) / 3600000;
+        respondedCount += 1;
+      }
+    }
+
+    // Best-effort registered users count from Firebase Auth / Firestore with a short timeout
+    let registeredUsersCount = 0;
+    try {
+      if (admin.apps?.length) {
+        const userCountPromise = (async () => {
+          try {
+            const listRes = await admin.auth().listUsers(1000);
+            return listRes.users.length;
+          } catch {
+            const snap = await admin.firestore().collection("users").get();
+            return snap.size;
+          }
+        })();
+        registeredUsersCount = await Promise.race([
+          userCountPromise,
+          new Promise((resolve) => setTimeout(() => resolve(0), 2000)),
+        ]);
+      }
+    } catch {
+      registeredUsersCount = 0;
+    }
+
+    const resolutionRate =
+      totalComplaints > 0
+        ? Number(((resolvedComplaints / totalComplaints) * 100).toFixed(1))
+        : 0;
+
+    const avgResponseHours =
+      respondedCount > 0
+        ? Number((responseHoursSum / respondedCount).toFixed(1))
+        : null;
+
+    res.json({
+      totalComplaints,
+      resolvedComplaints,
+      inProgressComplaints,
+      pendingComplaints,
+      resolutionRate,
+      areasCovered: areaSet.size,
+      avgResponseHours,
+      respondedCount,
+      languagesCount: supportedLanguages.length,
+      activeCitizens: Math.max(registeredUsersCount, reporterSet.size),
+      monthlyCitizens: monthlyReporterSet.size,
+      categories,
+    });
+  } catch (error) {
+    console.error("GET STATS ERROR:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
 
 
 // 🚀 GET ALL COMPLAINTS
