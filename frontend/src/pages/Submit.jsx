@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
-import { AlertCircle, FileText, MapPin, Navigation, Building2, User, Download, CheckCircle2, ChevronRight, Globe, Shield, ChevronDown, Sparkles, ScanLine, Cpu, Zap, ArrowRight, Copy, Check } from 'lucide-react';
+import { AlertCircle, FileText, MapPin, Navigation, Building2, User, Download, CheckCircle2, ChevronRight, Globe, Shield, ChevronDown, Sparkles, ScanLine, Cpu, Zap, ArrowRight, Copy, Check, X, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import UploadBox from '../components/UploadBox';
 import Loader from '../components/Loader';
@@ -80,6 +80,7 @@ const Submit = () => {
   const [markerPos, setMarkerPos] = useState(null);
   const [submittedId, setSubmittedId] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
   // Image validation state
   const [imageValidation, setImageValidation] = useState(null);
@@ -110,6 +111,17 @@ const Submit = () => {
 
   const pdfRef = useRef();
   const bgVideoRef = useRef(null);
+  const discardDialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = discardDialogRef.current;
+    if (!dialog) return;
+    if (showDiscardConfirm) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [showDiscardConfirm]);
 
   useEffect(() => {
     if (bgVideoRef.current) {
@@ -472,6 +484,53 @@ const Submit = () => {
 
   const handleProblemTypeChange = (value) => {
     setFormData({ ...formData, problemType: value, department: getDepartment(value) });
+  };
+
+  const handleDiscardComplaint = () => {
+    if (preview && preview.startsWith('blob:')) {
+      URL.revokeObjectURL(preview);
+    }
+    setShowDiscardConfirm(false);
+    setStep(1);
+    setFile(null);
+    setPreview(null);
+    setDuplicateWarning(null);
+    setShowDuplicateModal(false);
+    setDuplicateResults([]);
+    setComplaintEmbedding(null);
+    setFormData({
+      problemType: '',
+      severity: 'Medium',
+      description: '',
+      formalLetter: '',
+      department: '',
+    });
+    setFinalImageUrl(null);
+    setAiData(null);
+    setImageValidation(null);
+    setRateLimitError(null);
+    setDuplicateImageError(null);
+    setImageHashes({ imageHash: '', imageFingerprint: '' });
+    setSelectedLanguage('en');
+    setTranslatedLetter('');
+    setTranslating(false);
+    setExifStatus('idle');
+    setExifSource('');
+    setExifAddress(null);
+    setLocationSource('BROWSER_GPS');
+    setMapInstance(null);
+    if (location.lat && location.lng) {
+      setMapCenter({ lat: location.lat, lng: location.lng });
+      setMarkerPos({ lat: location.lat, lng: location.lng });
+      handleDetectAuthority(location.lat, location.lng);
+    } else {
+      setMapCenter(defaultCenter);
+      setMarkerPos(null);
+      setAuthorityInfo(null);
+      setAuthorityOverride('');
+    }
+    toast('Generated complaint discarded.', { icon: '🗑️' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const onMarkerDragEnd = useCallback((e) => {
@@ -1216,17 +1275,31 @@ const Submit = () => {
               </div>
             </div>
 
-            <motion.button 
-              type="submit"
-              disabled={isSubmitting}
-              whileHover={{ scale: 1.005 }}
-              whileTap={{ scale: 0.995 }}
-              className={`w-full py-4 rounded-xl text-base font-semibold flex justify-center text-white mt-8 transition-all shadow-sm ${
-                isSubmitting ? 'bg-[#9CA3AF]' : 'bg-[#0284C7] hover:bg-[#0369A1]'
-              }`}
-            >
-              {isSubmitting ? 'Submitting to Authority...' : duplicateWarning ? 'Submit New Complaint' : 'Submit Official Complaint'}
-            </motion.button>
+            <div className="flex flex-col-reverse sm:flex-row gap-3 mt-8">
+              <motion.button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setShowDiscardConfirm(true)}
+                whileHover={{ scale: isSubmitting ? 1 : 1.005 }}
+                whileTap={{ scale: isSubmitting ? 1 : 0.995 }}
+                className="sm:w-44 py-4 px-6 rounded-xl text-base font-semibold flex items-center justify-center gap-2 border border-[#D1D5DB] bg-white text-[#4B5563] hover:bg-[#FEF2F2] hover:text-[#DC2626] hover:border-[#FECACA] transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+              >
+                <X className="w-4 h-4" />
+                <span>Cancel</span>
+              </motion.button>
+
+              <motion.button 
+                type="submit"
+                disabled={isSubmitting}
+                whileHover={{ scale: 1.005 }}
+                whileTap={{ scale: 0.995 }}
+                className={`flex-1 py-4 rounded-xl text-base font-semibold flex justify-center text-white transition-all shadow-sm cursor-pointer disabled:cursor-not-allowed ${
+                  isSubmitting ? 'bg-[#9CA3AF]' : 'bg-[#0284C7] hover:bg-[#0369A1]'
+                }`}
+              >
+                {isSubmitting ? 'Submitting to Authority...' : duplicateWarning ? 'Submit New Complaint' : 'Submit Official Complaint'}
+              </motion.button>
+            </div>
 
             {/* Duplicate Detection Modal */}
             <DuplicateModal
@@ -1242,6 +1315,64 @@ const Submit = () => {
             />
           </motion.form>
         )}
+
+        {/* Discard Generated Complaint Confirmation Dialog */}
+        <dialog
+          ref={discardDialogRef}
+          {...{ closedby: 'any' }}
+          aria-labelledby="discard-dialog-title"
+          aria-describedby="discard-dialog-desc"
+          onClose={() => setShowDiscardConfirm(false)}
+          onClick={(e) => {
+            if ('closedBy' in HTMLDialogElement.prototype) return;
+            const dialog = discardDialogRef.current;
+            if (!dialog || e.target !== dialog) return;
+            const rect = dialog.getBoundingClientRect();
+            const isDialogContent = (
+              rect.top <= e.clientY &&
+              e.clientY <= rect.top + rect.height &&
+              rect.left <= e.clientX &&
+              e.clientX <= rect.left + rect.width
+            );
+            if (!isDialogContent) {
+              dialog.close();
+            }
+          }}
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 text-[#0F172A] shadow-2xl border border-[#E5E7EB] backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+        >
+          <div className="p-6">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5 text-[#DC2626]" />
+              </div>
+              <div className="flex-1">
+                <h3 id="discard-dialog-title" className="text-lg font-bold text-[#0F172A]">
+                  Discard Generated Complaint?
+                </h3>
+                <p id="discard-dialog-desc" className="text-sm text-[#6B7280] mt-1 leading-relaxed">
+                  Are you sure you want to cancel? Your AI-generated complaint and any edits will be discarded, and you can upload a new photo.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-[#E5E7EB]">
+              <button
+                type="button"
+                onClick={() => setShowDiscardConfirm(false)}
+                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-[#334155] bg-white hover:bg-[#F9FAFB] border border-[#D1D5DB] transition-colors cursor-pointer"
+              >
+                Keep Editing
+              </button>
+              <button
+                type="button"
+                onClick={handleDiscardComplaint}
+                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] transition-colors shadow-sm cursor-pointer"
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        </dialog>
 
         {/* Status Step 4: Success Screen */}
         {step === 4 && (
