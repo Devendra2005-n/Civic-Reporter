@@ -9,12 +9,13 @@ import AdvancedMarker from '../components/AdvancedMarker';
 import { getComplaints, editComplaint, deleteComplaint } from '../services/api';
 import ComplaintCard from '../components/ComplaintCard';
 import EditComplaintModal from '../components/EditComplaintModal';
+import { formatComplaintId, matchesComplaintSearch } from '../utils/formatters';
 import { 
   Filter, Layers, Clock, CheckCircle2, AlertTriangle, 
   Map as MapIcon, Plus, Shield, ArrowRight, Activity, 
   CheckCircle, Hourglass, AlertCircle, PhoneCall, BarChart2, 
   Lightbulb, Trash2, Droplets, ChevronRight, Building2,
-  FileDown, User, Loader2
+  FileDown, User, Loader2, Search, X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -69,6 +70,7 @@ const Dashboard = () => {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
+  const [searchTerm, setSearchTerm] = useState('');
   const [selectedMarker, setSelectedMarker] = useState(null);
   const [mapInstance, setMapInstance] = useState(null);
   const [showMap, setShowMap] = useState(true);
@@ -135,9 +137,11 @@ const Dashboard = () => {
     ? complaints.filter(isComplaintOwned)
     : complaints;
 
-  const filtered = filter === 'All' 
-    ? scopedComplaints 
-    : scopedComplaints.filter(c => c.severity === filter || c.status === filter);
+  const filtered = scopedComplaints.filter(c => {
+    const matchesFilter = filter === 'All' || c.severity === filter || c.status === filter;
+    const matchesQuery = matchesComplaintSearch(c, searchTerm);
+    return matchesFilter && matchesQuery;
+  });
 
   // Edit actions
   const handleEditOpen = (complaint) => {
@@ -564,72 +568,100 @@ const Dashboard = () => {
         )}
       </div>
 
-      {/* Filter Header Bar with Unified Scope Tabs */}
-      <div className="bg-white rounded-xl border border-[#E5E7EB] p-3.5 shadow-xs mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        
-        {/* Left: Scope Switcher [ All City Complaints ] vs [ My Complaints ] */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
-          <button
-            onClick={() => handleScopeChange('all')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-              scope === 'all'
-                ? 'bg-[#0284C7] text-white shadow-xs'
-                : 'bg-[#F9FAFB] text-[#4B5563] hover:text-[#0F172A] hover:bg-[#F3F4F6] border border-[#E5E7EB]'
-            }`}
-          >
-            <span>{t('dash_tab_all')}</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${scope === 'all' ? 'bg-white/20 text-white' : 'bg-[#E5E7EB] text-[#4B5563]'}`}>
-              {complaints.length}
-            </span>
-          </button>
-
-          {user && (
+      {/* Filter Header Bar with Unified Scope Tabs & Search */}
+      <div className="bg-white rounded-xl border border-[#E5E7EB] p-3.5 shadow-xs mb-6 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          {/* Left: Scope Switcher [ All City Complaints ] vs [ My Complaints ] */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
             <button
-              onClick={() => handleScopeChange('my')}
+              onClick={() => handleScopeChange('all')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                scope === 'my'
+                scope === 'all'
                   ? 'bg-[#0284C7] text-white shadow-xs'
                   : 'bg-[#F9FAFB] text-[#4B5563] hover:text-[#0F172A] hover:bg-[#F3F4F6] border border-[#E5E7EB]'
               }`}
             >
-              <User className="w-3.5 h-3.5" />
-              <span>{t('dash_tab_my')}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${scope === 'my' ? 'bg-white/20 text-white' : 'bg-[#F0F9FF] text-[#0284C7] border border-[#BAE6FD]'}`}>
-                {myComplaintsCount}
+              <span>{t('dash_tab_all')}</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${scope === 'all' ? 'bg-white/20 text-white' : 'bg-[#E5E7EB] text-[#4B5563]'}`}>
+                {complaints.length}
               </span>
             </button>
-          )}
 
-          <div className="h-4 w-px bg-[#E5E7EB] mx-1 hidden sm:block" />
-          <span className="text-xs text-[#6B7280] hidden sm:inline">
-            ({filtered.length} {t('dash_showing')})
-          </span>
-        </div>
-
-        {/* Right: Severity / Status Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-medium text-[#6B7280] mr-1 hidden sm:inline">{t('dash_filter_label')}</span>
-          {[
-            { key: 'All', label: t('dash_filter_all') },
-            { key: 'High', label: t('dash_filter_high') },
-            { key: 'Medium', label: t('dash_filter_medium') },
-            { key: 'Resolved', label: t('dash_filter_resolved') },
-          ].map(({ key, label }) => {
-            const isActive = filter === key;
-            return (
+            {user && (
               <button
-                key={key}
-                onClick={() => setFilter(key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  isActive
+                onClick={() => handleScopeChange('my')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  scope === 'my'
                     ? 'bg-[#0284C7] text-white shadow-xs'
                     : 'bg-[#F9FAFB] text-[#4B5563] hover:text-[#0F172A] hover:bg-[#F3F4F6] border border-[#E5E7EB]'
                 }`}
               >
-                {label}
+                <User className="w-3.5 h-3.5" />
+                <span>{t('dash_tab_my')}</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${scope === 'my' ? 'bg-white/20 text-white' : 'bg-[#F0F9FF] text-[#0284C7] border border-[#BAE6FD]'}`}>
+                  {myComplaintsCount}
+                </span>
               </button>
-            );
-          })}
+            )}
+
+            <div className="h-4 w-px bg-[#E5E7EB] mx-1 hidden sm:block" />
+            <span className="text-xs text-[#6B7280] hidden sm:inline">
+              ({filtered.length} {t('dash_showing')})
+            </span>
+          </div>
+
+          {/* Right: Severity / Status Filter Pills */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-[#6B7280] mr-1 hidden sm:inline">{t('dash_filter_label')}</span>
+            {[
+              { key: 'All', label: t('dash_filter_all') },
+              { key: 'High', label: t('dash_filter_high') },
+              { key: 'Medium', label: t('dash_filter_medium') },
+              { key: 'Resolved', label: t('dash_filter_resolved') },
+            ].map(({ key, label }) => {
+              const isActive = filter === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setFilter(key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-[#0284C7] text-white shadow-xs'
+                      : 'bg-[#F9FAFB] text-[#4B5563] hover:text-[#0F172A] hover:bg-[#F3F4F6] border border-[#E5E7EB]'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Search Input by Complaint ID, Type, Description, or Location */}
+        <div className="relative pt-2.5 border-t border-[#F3F4F6]">
+          <label htmlFor="dashboard-complaint-search" className="sr-only">
+            Search complaints by Complaint ID, issue type, description, or location
+          </label>
+          <Search className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-[calc(50%+5px)] -translate-y-1/2 pointer-events-none" />
+          <input
+            id="dashboard-complaint-search"
+            name="complaintSearch"
+            type="search"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search by copied Complaint ID (e.g. #USER-1A2B), issue type, or location..."
+            className="w-full bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg pl-10 pr-9 py-2 text-xs sm:text-sm text-[#0F172A] placeholder-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7] transition-all"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-[calc(50%+5px)] -translate-y-1/2 p-1 rounded-md text-[#9CA3AF] hover:text-[#0F172A] hover:bg-[#E5E7EB]/60 transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -643,7 +675,20 @@ const Dashboard = () => {
         <div className="bg-white rounded-xl border border-[#E5E7EB] p-12 text-center text-[#6B7280]">
           <Filter className="w-10 h-10 mx-auto mb-3 text-[#9CA3AF]" />
           <p className="text-base font-semibold text-[#0F172A]">No complaints found</p>
-          <p className="text-xs text-[#6B7280] mt-1">Try switching filter tab to "All".</p>
+          <p className="text-xs text-[#6B7280] mt-1">
+            {searchTerm.trim()
+              ? `No complaints matched "${searchTerm.trim()}".`
+              : 'Try switching filter tab to "All".'}
+          </p>
+          {searchTerm.trim() && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              className="mt-3 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#0284C7] bg-[#F0F9FF] hover:bg-[#E0F2FE] border border-[#BAE6FD] transition-colors cursor-pointer"
+            >
+              Clear search
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -729,7 +774,7 @@ const Dashboard = () => {
               </div>
               <div style={{ textAlign: 'right' }}>
                 <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#0284C7', background: '#F0F9FF', padding: '4px 10px', borderRadius: '6px', border: '1px solid #BAE6FD' }}>
-                  REPORT #{String(printingComplaint.id || printingComplaint._id).slice(-6).toUpperCase()}
+                  REPORT #{formatComplaintId(printingComplaint) || String(printingComplaint.id || printingComplaint._id).slice(-6).toUpperCase()}
                 </span>
                 <p style={{ fontSize: '11px', color: '#6B7280', margin: '4px 0 0 0' }}>{new Date(printingComplaint.createdAt).toLocaleDateString()}</p>
               </div>

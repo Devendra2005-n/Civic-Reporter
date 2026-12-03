@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ThumbsUp, MapPin, Clock, TrendingUp, ExternalLink, Edit, Trash2, FileDown } from 'lucide-react';
+import { ThumbsUp, MapPin, Clock, Edit, Trash2, FileDown, Copy, Check } from 'lucide-react';
+import toast from 'react-hot-toast';
 import StatusTracker from './StatusTracker';
 import { useLanguage } from '../context/LanguageContext';
+import { formatComplaintId } from '../utils/formatters';
+import { copyToClipboard } from '../utils/clipboard';
 
 const categoryColors = {
   pothole: { label: 'Pothole', color: 'text-orange-600 bg-orange-50 border-orange-200' },
@@ -55,6 +59,22 @@ const severityBadges = {
 const ComplaintCard = ({ complaint, onAddIssue, onEdit, onDelete, onDownloadPDF, isOwner }) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const [copiedId, setCopiedId] = useState(false);
+
+  const formattedId = formatComplaintId(complaint) || String(complaint.id || complaint._id || '').slice(-6).toUpperCase();
+
+  const handleCopyId = async (e) => {
+    e.stopPropagation();
+    if (!formattedId) return;
+    const ok = await copyToClipboard(`#${formattedId}`);
+    if (ok) {
+      setCopiedId(true);
+      toast.success('Complaint ID copied!');
+      setTimeout(() => setCopiedId(false), 2000);
+    } else {
+      toast.error('Failed to copy Complaint ID.');
+    }
+  };
 
   const categoryLabels = {
     pothole: t('card_pothole', 'Pothole'),
@@ -122,13 +142,26 @@ const ComplaintCard = ({ complaint, onAddIssue, onEdit, onDelete, onDownloadPDF,
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div>
           {/* Category Tag & Title */}
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
             <span className={`px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-md border ${categoryInfo.color}`}>
               {localizedCategoryLabel}
             </span>
-            <span className="text-[11px] font-mono text-[#6B7280]">
-              #{String(complaint.id || complaint._id).slice(-6).toUpperCase()}
-            </span>
+            {formattedId && (
+              <button
+                type="button"
+                onClick={handleCopyId}
+                title="Click to copy Complaint ID"
+                aria-label={`Copy Complaint ID #${formattedId}`}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F8FAFC] hover:bg-[#F0F9FF] border border-[#E5E7EB] hover:border-[#BAE6FD] text-[11px] font-mono font-semibold text-[#475569] hover:text-[#0284C7] transition-colors cursor-pointer shrink-0"
+              >
+                <span>#{formattedId}</span>
+                {copiedId ? (
+                  <Check className="w-3 h-3 text-[#16A34A]" />
+                ) : (
+                  <Copy className="w-3 h-3 text-[#94A3B8]" />
+                )}
+              </button>
+            )}
           </div>
 
           <h3 className="text-base font-bold text-[#0F172A] leading-snug mb-2 group-hover:text-[#0284C7] transition-colors line-clamp-1">

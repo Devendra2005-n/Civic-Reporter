@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { getComplaintsByUser, addComplaintIssue, editComplaint, uploadImage } from '../services/api';
 import ComplaintCard from '../components/ComplaintCard';
 import EditComplaintModal from '../components/EditComplaintModal';
+import { matchesComplaintSearch } from '../utils/formatters';
 import { FileText, Inbox, Loader2, Search, X, PlusCircle, Image as ImageIcon, Trophy } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -52,11 +53,7 @@ const MyComplaints = () => {
     );
   }
 
-  const filteredComplaints = complaints.filter(c => 
-    (c.problemType || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (c.description || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    String(c.id || c._id || '').toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredComplaints = complaints.filter(c => matchesComplaintSearch(c, searchTerm));
 
   const solvedCount = complaints.filter(c => c.resolvedByUserId === user?.uid).length;
 

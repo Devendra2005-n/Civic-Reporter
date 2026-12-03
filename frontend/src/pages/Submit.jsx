@@ -1415,13 +1415,13 @@ const Submit = () => {
                   </div>
                   <button 
                     type="button"
-                    onClick={() => {
-                      try {
-                        copyToClipboard('#' + submittedId);
+                    onClick={async () => {
+                      const ok = await copyToClipboard('#' + submittedId);
+                      if (ok) {
                         toast.success('Complaint ID copied to clipboard!');
                         setCopied(true);
                         setTimeout(() => setCopied(false), 2000);
-                      } catch (err) {
+                      } else {
                         toast.error('Failed to copy. Please select text manually.');
                       }
                     }}

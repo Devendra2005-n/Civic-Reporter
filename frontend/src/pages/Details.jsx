@@ -345,11 +345,16 @@ const Details = () => {
 
           {/* Complaint ID */}
           <button 
-            onClick={() => {
-              copyToClipboard('#' + formatComplaintId(complaint));
-              setCopiedId(true);
-              toast.success('Complaint ID copied!');
-              setTimeout(() => setCopiedId(false), 2000);
+            type="button"
+            onClick={async () => {
+              const ok = await copyToClipboard('#' + formatComplaintId(complaint));
+              if (ok) {
+                setCopiedId(true);
+                toast.success('Complaint ID copied!');
+                setTimeout(() => setCopiedId(false), 2000);
+              } else {
+                toast.error('Failed to copy Complaint ID.');
+              }
             }}
             className="flex items-center gap-1.5 bg-[#F0F9FF] hover:bg-[#E0F2FE] px-3 py-1.5 rounded-xl border border-[#BAE6FD] transition-colors group cursor-pointer"
             title="Click to copy Complaint ID"

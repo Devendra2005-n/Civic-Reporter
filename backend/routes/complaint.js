@@ -291,7 +291,7 @@ router.post("/", async (req, res) => {
     (async () => {
       try {
         const rawId = String(doc._id);
-        const namePart = safeUserName.split(' ')[0].split('@')[0].toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+        const namePart = safeUserName.split(' ')[0].split('@')[0].toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'USER';
         const idPart = rawId.slice(-4).toUpperCase();
         const shortId = `#${namePart}-${idPart}`;
 

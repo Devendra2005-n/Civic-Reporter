@@ -24,7 +24,7 @@ import AdvancedMarker from '../components/AdvancedMarker';
 import html2pdf from 'html2pdf.js';
 import PDFReport from '../components/Admin/PDFReport';
 import { copyToClipboard } from '../utils/clipboard';
-import { formatComplaintId } from '../utils/formatters';
+import { formatComplaintId, matchesComplaintSearch } from '../utils/formatters';
 import { getDepartment } from '../utils/departments';
 import {
   getComplaints,
@@ -859,12 +859,7 @@ const Admin = () => {
 
   // Filter complaints
   const filteredComplaints = complaints.filter(c => {
-    const rawIdStr = String(c.id || c._id).toLowerCase();
-    const formattedIdStr = formatComplaintId(c).toLowerCase();
-    const problemTypeStr = String(c.problemType || '').toLowerCase();
-    const deptStr = String(c.department || getDepartment(c.problemType)).toLowerCase();
-    const searchLower = searchQuery.toLowerCase().replace('#', '');
-    const matchesSearch = rawIdStr.includes(searchLower) || formattedIdStr.includes(searchLower) || problemTypeStr.includes(searchLower) || deptStr.includes(searchLower);
+    const matchesSearch = matchesComplaintSearch(c, searchQuery, { includeEmail: true });
     const matchesStatus = filterStatus === 'All' || c.status === filterStatus;
     const matchesSeverity = filterSeverity === 'All' || c.severity === filterSeverity;
     const matchesDept = filterDepartment === 'All' || (c.department || getDepartment(c.problemType)) === filterDepartment;
@@ -894,8 +889,15 @@ const Admin = () => {
   // Filter audit logs
   const filteredAuditLogs = auditLogs.filter(log => {
     const matchesType = auditFilter === 'All' || log.type === auditFilter;
-    const query = auditSearchQuery.toLowerCase();
-    const matchesQuery = !query || log.ticketCode.toLowerCase().includes(query) || log.title.toLowerCase().includes(query) || log.details.toLowerCase().includes(query);
+    const query = auditSearchQuery.trim().toLowerCase().replace(/^#+/, '').trim();
+    const ticketNormalized = log.ticketCode.toLowerCase().replace(/^#+/, '');
+    const rawIdNormalized = String(log.complaintId || '').toLowerCase();
+    const matchesQuery =
+      !query ||
+      ticketNormalized.includes(query) ||
+      rawIdNormalized.includes(query) ||
+      log.title.toLowerCase().includes(query) ||
+      log.details.toLowerCase().includes(query);
     return matchesType && matchesQuery;
   });
 
@@ -1482,12 +1484,18 @@ const Admin = () => {
                                     <span className="truncate max-w-[130px]">{c.userEmail || c.userName || 'Anonymous'}</span>
                                     <span>•</span>
                                     <button 
-                                      onClick={(e) => {
+                                      type="button"
+                                      onClick={async (e) => {
                                         e.stopPropagation();
                                         const shortId = '#' + formatComplaintId(c);
-                                        copyToClipboard(shortId);
-                                        setCopiedId(c.id || c._id);
-                                        setTimeout(() => setCopiedId(null), 2000);
+                                        const ok = await copyToClipboard(shortId);
+                                        if (ok) {
+                                          setCopiedId(c.id || c._id);
+                                          toast.success(`Copied ${shortId}`);
+                                          setTimeout(() => setCopiedId(null), 2000);
+                                        } else {
+                                          toast.error('Failed to copy Complaint ID');
+                                        }
                                       }}
                                       className="flex items-center gap-1 font-mono text-[10px] bg-[#F1F5F9] hover:bg-[#E2E8F0] px-1.5 py-0.5 rounded text-[#334155] transition-colors cursor-pointer"
                                       title="Copy ID"
