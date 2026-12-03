@@ -8,12 +8,13 @@ import { useSharedGoogleMaps, getComplaintCoords, getHotspotCluster, focusMapOnH
 import AdvancedMarker from '../components/AdvancedMarker';
 import { getComplaints, editComplaint, deleteComplaint } from '../services/api';
 import ComplaintCard from '../components/ComplaintCard';
+import EditComplaintModal from '../components/EditComplaintModal';
 import { 
   Filter, Layers, Clock, CheckCircle2, AlertTriangle, 
   Map as MapIcon, Plus, Shield, ArrowRight, Activity, 
   CheckCircle, Hourglass, AlertCircle, PhoneCall, BarChart2, 
   Lightbulb, Trash2, Droplets, ChevronRight, Building2,
-  FileDown, Edit, User, X, Loader2
+  FileDown, User, Loader2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -74,7 +75,6 @@ const Dashboard = () => {
 
   // Edit & Delete modal states
   const [selectedEditComplaint, setSelectedEditComplaint] = useState(null);
-  const [editFormData, setEditFormData] = useState({ problemType: '', description: '' });
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -142,26 +142,20 @@ const Dashboard = () => {
   // Edit actions
   const handleEditOpen = (complaint) => {
     setSelectedEditComplaint(complaint);
-    setEditFormData({
-      problemType: complaint.problemType || '',
-      description: complaint.description || ''
-    });
   };
 
-  const handleEditSave = async () => {
-    if (!editFormData.problemType.trim() || !editFormData.description.trim()) {
-      toast.error('Title and description cannot be empty.');
-      return;
-    }
+  const handleEditSave = async (updatedFields) => {
+    if (!selectedEditComplaint) return;
     setIsSubmittingEdit(true);
     try {
-      const res = await editComplaint(selectedEditComplaint.id || selectedEditComplaint._id, editFormData);
-      setComplaints(prev => prev.map(c => (c.id || c._id) === (selectedEditComplaint.id || selectedEditComplaint._id) ? res.data : c));
+      const targetId = selectedEditComplaint.id || selectedEditComplaint._id;
+      const res = await editComplaint(targetId, updatedFields);
+      setComplaints(prev => prev.map(c => (c.id || c._id) === targetId ? res.data : c));
       toast.success('Complaint updated successfully!');
       setSelectedEditComplaint(null);
     } catch (err) {
       console.error(err);
-      toast.error('Failed to update complaint.');
+      toast.error(err.response?.data?.message || 'Failed to update complaint.');
     } finally {
       setIsSubmittingEdit(false);
     }
@@ -671,77 +665,12 @@ const Dashboard = () => {
       )}
 
       {/* Edit Complaint Modal */}
-      {selectedEditComplaint && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4"
-          onClick={() => setSelectedEditComplaint(null)}
-        >
-          <div 
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-[#E5E7EB] shadow-2xl p-6 sm:p-7 max-w-lg w-full text-left"
-          >
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E5E7EB]">
-              <div className="flex items-center gap-2">
-                <Edit className="w-5 h-5 text-[#0284C7]" />
-                <h3 className="text-lg font-bold text-[#0F172A]">Edit Complaint</h3>
-              </div>
-              <button 
-                onClick={() => setSelectedEditComplaint(null)}
-                className="text-[#9CA3AF] hover:text-[#0F172A] transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#4B5563] uppercase tracking-wider mb-1.5">
-                  Issue Title / Defect Type
-                </label>
-                <input
-                  type="text"
-                  value={editFormData.problemType}
-                  onChange={(e) => setEditFormData({ ...editFormData, problemType: e.target.value })}
-                  className="w-full bg-[#F9FAFB] border border-[#D1D5DB] rounded-xl px-3.5 py-2 text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7]"
-                  placeholder="e.g. Deep Pothole on Main Road"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#4B5563] uppercase tracking-wider mb-1.5">
-                  Description
-                </label>
-                <textarea
-                  rows={4}
-                  value={editFormData.description}
-                  onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })}
-                  className="w-full bg-[#F9FAFB] border border-[#D1D5DB] rounded-xl px-3.5 py-2.5 text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7] resize-none"
-                  placeholder="Detailed description of the issue..."
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E5E7EB]">
-                <button
-                  type="button"
-                  onClick={() => setSelectedEditComplaint(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#4B5563] hover:bg-[#F3F4F6] border border-[#D1D5DB] transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleEditSave}
-                  disabled={isSubmittingEdit}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0284C7] hover:bg-[#0369A1] transition-colors shadow-xs disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {isSubmittingEdit && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Save Changes</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <EditComplaintModal
+        complaint={selectedEditComplaint}
+        isSubmitting={isSubmittingEdit}
+        onClose={() => setSelectedEditComplaint(null)}
+        onSave={handleEditSave}
+      />
 
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
@@ -810,10 +739,14 @@ const Dashboard = () => {
               <div>
                 <p style={{ color: '#4B5563', margin: '0 0 6px 0' }}><strong>Defect Category:</strong> {printingComplaint.problemType}</p>
                 <p style={{ color: '#4B5563', margin: '0 0 6px 0' }}><strong>Current Status:</strong> {printingComplaint.status}</p>
-                <p style={{ color: '#4B5563', margin: '0' }}><strong>Priority Level:</strong> {printingComplaint.severity || 'Medium'}</p>
+                <p style={{ color: '#4B5563', margin: '0 0 6px 0' }}><strong>Priority Level:</strong> {printingComplaint.severity || 'Medium'}</p>
+                <p style={{ color: '#4B5563', margin: '0' }}><strong>Department:</strong> {printingComplaint.department || 'General Municipal Department'}</p>
               </div>
               <div>
                 <p style={{ color: '#4B5563', margin: '0 0 6px 0' }}><strong>Reported By:</strong> {printingComplaint.userName || userData?.name || 'Citizen'}</p>
+                {printingComplaint.authorityBody && (
+                  <p style={{ color: '#4B5563', margin: '0 0 6px 0' }}><strong>Authority:</strong> {printingComplaint.authorityBody}</p>
+                )}
                 <p style={{ color: '#4B5563', margin: '0 0 6px 0' }}><strong>Location:</strong> {printingComplaint.locationAddress || 'Municipal Ward Area'}</p>
                 <p style={{ color: '#4B5563', margin: '0' }}><strong>Coordinates:</strong> {printingComplaint.location ? `${printingComplaint.location.lat?.toFixed?.(4)}, ${printingComplaint.location.lng?.toFixed?.(4)}` : 'N/A'}</p>
               </div>
@@ -825,6 +758,15 @@ const Dashboard = () => {
                 {printingComplaint.formalLetter || printingComplaint.description || 'No formal petition text was recorded for this issue.'}
               </div>
             </div>
+
+            {printingComplaint.translatedLetter && (
+              <div style={{ marginBottom: '24px' }}>
+                <h3 style={{ fontSize: '13px', fontWeight: 'bold', color: '#0F172A', marginBottom: '8px', borderBottom: '1px solid #E5E7EB', paddingBottom: '4px' }}>TRANSLATED REGIONAL VERSION</h3>
+                <div style={{ whiteSpace: 'pre-wrap', fontSize: '12px', lineHeight: '1.6', color: '#334155', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '16px' }}>
+                  {printingComplaint.translatedLetter}
+                </div>
+              </div>
+            )}
 
             <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '16px', fontSize: '10px', color: '#9CA3AF', textAlign: 'center' }}>
               Generated via Civic Reporter Platform · Certified RTI-compliant citizen grievance petition.

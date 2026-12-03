@@ -1,0 +1,113 @@
+export const LANGUAGES = [
+  { code: "en", name: "English", nativeName: "English" },
+  { code: "hi", name: "Hindi", nativeName: "हिन्दी" },
+  { code: "mr", name: "Marathi", nativeName: "मराठी" },
+  { code: "ta", name: "Tamil", nativeName: "தமிழ்" },
+  { code: "te", name: "Telugu", nativeName: "తెలుగు" },
+  { code: "kn", name: "Kannada", nativeName: "ಕನ್ನಡ" },
+  { code: "ml", name: "Malayalam", nativeName: "മലയാളം" },
+  { code: "bn", name: "Bengali", nativeName: "বাংলা" },
+  { code: "gu", name: "Gujarati", nativeName: "ગુજરાતી" },
+  { code: "pa", name: "Punjabi", nativeName: "ਪੰਜਾਬੀ" },
+  { code: "or", name: "Odia", nativeName: "ଓଡ଼ିଆ" },
+  { code: "as", name: "Assamese", nativeName: "অসমীয়া" },
+  { code: "ur", name: "Urdu", nativeName: "اردو" },
+];
+
+export const AUTHORITY_TYPES = [
+  { value: "gram_panchayat", label: "Gram Panchayat", icon: "🏘️", title: "The Sarpanch" },
+  { value: "municipal_council", label: "Municipal Council", icon: "🏛️", title: "The Chief Officer" },
+  { value: "municipal_corporation", label: "Municipal Corporation", icon: "🏙️", title: "The Municipal Commissioner" },
+];
+
+export const SEVERITY_LEVELS = [
+  { value: "Low", label: "Low", hint: "Not Urgent" },
+  { value: "Medium", label: "Medium", hint: "Needs Attention" },
+  { value: "High", label: "High", hint: "Emergency" },
+];
+
+/**
+ * Build the formal "To," recipient header block from authority and location fields.
+ */
+export const buildAuthorityHeader = ({ authorityType, authorityBody, area, city, district, state }) => {
+  const selected = AUTHORITY_TYPES.find((a) => a.value === authorityType) || AUTHORITY_TYPES[2];
+  const body = (authorityBody || `${selected.label} ${city || area || ''}`).trim();
+
+  if (authorityType === "gram_panchayat") {
+    const lines = [
+      "To,",
+      `${selected.title},`,
+      `${body},`,
+    ];
+    if (district || state) {
+      lines.push(`${district ? `District ${district}` : ""}${district && state ? ", " : ""}${state || ""}`);
+    }
+    return lines.join("\n");
+  }
+
+  const lines = [
+    "To,",
+    `${selected.title},`,
+    `${body}${district || state ? "," : ""}`,
+  ];
+  if (district || state) {
+    lines.push(`${district ? `District ${district}` : ""}${district && state ? ", " : ""}${state || ""}`);
+  }
+  return lines.join("\n");
+};
+
+/**
+ * Synchronize header, location, subject, and sign-off in a formal complaint letter
+ * with updated complaint metadata while preserving the letter body.
+ */
+export const syncLetterWithDetails = (currentLetter, details) => {
+  const {
+    problemType = "civic issue",
+    locationAddress = "",
+    authorityType = "municipal_corporation",
+    authorityBody = "",
+    area = "",
+    city = "",
+    district = "",
+    state = "",
+    userName = "Concerned Citizen",
+    description = "",
+  } = details;
+
+  const cleanIssue = problemType.trim() || "civic issue";
+  const cleanLocation = locationAddress.trim() || [area, city, district, state].filter(Boolean).join(", ") || "Unknown";
+  const shortLocation = cleanLocation && cleanLocation !== "Unknown" ? cleanLocation.split(",")[0].trim() : "";
+  const headerBlock = buildAuthorityHeader({ authorityType, authorityBody, area, city, district, state });
+  const subjectLine = `Subject: Urgent complaint regarding ${cleanIssue} issue${shortLocation ? ` at ${shortLocation}` : ""}`;
+  const cleanUser = userName.trim() || "Concerned Citizen";
+
+  if (!currentLetter || !currentLetter.trim()) {
+    const todayDate = new Date().toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" });
+    const time = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+    const body =
+      description.trim() ||
+      `I am writing to report a ${cleanIssue} issue${cleanLocation !== "Unknown" ? ` located at ${cleanLocation}` : ""}. Please look into this matter urgently as it is causing inconvenience to the public.`;
+
+    return `Date: [${todayDate}]\nTime: [${time}]\nLocation: [${cleanLocation}]\n\n${headerBlock}\n\n${subjectLine}\n\nRespected Sir/Madam,\n\n${body}\n\nThank you for your prompt action.\n\nYours faithfully,\n${cleanUser}`;
+  }
+
+  let updated = currentLetter;
+
+  if (/^Location:\s*.*$/m.test(updated)) {
+    updated = updated.replace(/^Location:\s*.*$/m, `Location: [${cleanLocation}]`);
+  }
+
+  if (/^To,\r?\n[\s\S]*?(?=\r?\n\r?\nSubject:)/m.test(updated)) {
+    updated = updated.replace(/^To,\r?\n[\s\S]*?(?=\r?\n\r?\nSubject:)/m, headerBlock);
+  }
+
+  if (/^Subject:\s*.*$/m.test(updated)) {
+    updated = updated.replace(/^Subject:\s*.*$/m, subjectLine);
+  }
+
+  if (/(Yours\s+(?:faithfully|sincerely|truly)[,.]?\r?\n)[\s\S]*$/i.test(updated)) {
+    updated = updated.replace(/(Yours\s+(?:faithfully|sincerely|truly)[,.]?\r?\n)[\s\S]*$/i, `$1${cleanUser}`);
+  }
+
+  return updated;
+};

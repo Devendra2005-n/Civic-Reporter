@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { getComplaintsByUser, addComplaintIssue, editComplaint, uploadImage } from '../services/api';
 import ComplaintCard from '../components/ComplaintCard';
-import { FileText, Inbox, Loader2, Search, X, PlusCircle, Edit, Image as ImageIcon, Trophy } from 'lucide-react';
+import EditComplaintModal from '../components/EditComplaintModal';
+import { FileText, Inbox, Loader2, Search, X, PlusCircle, Image as ImageIcon, Trophy } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const MyComplaints = () => {
@@ -22,7 +23,6 @@ const MyComplaints = () => {
 
   // Edit Complaint Modal State
   const [selectedEditComplaint, setSelectedEditComplaint] = useState(null);
-  const [editFormData, setEditFormData] = useState({ problemType: '', description: '' });
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
 
   useEffect(() => {
@@ -94,28 +94,22 @@ const MyComplaints = () => {
 
   const openEditModal = (complaint) => {
     setSelectedEditComplaint(complaint);
-    setEditFormData({
-      problemType: complaint.problemType || '',
-      description: complaint.description || ''
-    });
   };
 
-  const handleEditSubmit = async () => {
-    if (!editFormData.problemType.trim() || !editFormData.description.trim()) {
-      toast.error("Title and description cannot be empty.");
-      return;
-    }
+  const handleEditSubmit = async (updatedFields) => {
+    if (!selectedEditComplaint) return;
     setIsSubmittingEdit(true);
     try {
-      const res = await editComplaint(selectedEditComplaint.id || selectedEditComplaint._id, editFormData);
+      const targetId = selectedEditComplaint.id || selectedEditComplaint._id;
+      const res = await editComplaint(targetId, updatedFields);
       toast.success("Complaint updated successfully.");
       setComplaints(complaints.map(c => 
-        (c.id || c._id) === (selectedEditComplaint.id || selectedEditComplaint._id) ? res.data : c
+        (c.id || c._id) === targetId ? res.data : c
       ));
       setSelectedEditComplaint(null);
     } catch (error) {
       console.error(error);
-      toast.error("Failed to update complaint.");
+      toast.error(error.response?.data?.message || "Failed to update complaint.");
     } finally {
       setIsSubmittingEdit(false);
     }
@@ -341,75 +335,12 @@ const MyComplaints = () => {
       </AnimatePresence>
 
       {/* Edit Complaint Modal */}
-      <AnimatePresence>
-        {selectedEditComplaint && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          >
-            <motion.div 
-              initial={{ scale: 0.95, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 20 }}
-              className="bg-white p-6 sm:p-8 rounded-2xl w-full max-w-md border border-[#E5E7EB] shadow-2xl relative max-h-[90vh] overflow-y-auto text-[#0F172A]"
-            >
-              <button 
-                onClick={() => setSelectedEditComplaint(null)} 
-                className="absolute top-5 right-5 text-[#6B7280] hover:text-[#0F172A] transition-colors"
-              >
-                <X className="w-5 h-5"/>
-              </button>
-              
-              <h3 className="text-xl font-bold text-[#0F172A] mb-1 flex items-center gap-2">
-                <Edit className="w-5 h-5 text-[#0284C7]" />
-                Edit Complaint
-              </h3>
-              <p className="text-xs text-[#6B7280] mb-5">
-                Update the main details of your civic issue.
-              </p>
-
-              <div className="space-y-4 mb-6">
-                <div>
-                  <label className="block text-xs font-semibold text-[#4B5563] mb-1">Issue Category/Title</label>
-                  <input 
-                    type="text"
-                    value={editFormData.problemType} 
-                    onChange={(e) => setEditFormData({...editFormData, problemType: e.target.value})} 
-                    className="w-full bg-white border border-[#D1D5DB] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7]" 
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#4B5563] mb-1">Description</label>
-                  <textarea 
-                    value={editFormData.description} 
-                    onChange={(e) => setEditFormData({...editFormData, description: e.target.value})} 
-                    className="w-full bg-white border border-[#D1D5DB] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] placeholder-[#9CA3AF] focus:outline-none focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7] resize-none h-32" 
-                  />
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <button 
-                  onClick={() => setSelectedEditComplaint(null)} 
-                  className="flex-1 py-2.5 px-4 rounded-xl font-semibold text-xs border border-[#D1D5DB] text-[#334155] hover:bg-[#F9FAFB] transition-colors"
-                  disabled={isSubmittingEdit}
-                >
-                  Cancel
-                </button>
-                <button 
-                  onClick={handleEditSubmit} 
-                  disabled={isSubmittingEdit}
-                  className="flex-1 py-2.5 px-4 bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold text-xs rounded-xl shadow-sm transition-colors flex items-center justify-center"
-                >
-                  {isSubmittingEdit ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Changes'}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <EditComplaintModal
+        complaint={selectedEditComplaint}
+        isSubmitting={isSubmittingEdit}
+        onClose={() => setSelectedEditComplaint(null)}
+        onSave={handleEditSubmit}
+      />
 
     </div>
   );

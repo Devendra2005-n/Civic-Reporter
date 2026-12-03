@@ -561,32 +561,138 @@ router.patch("/:id", authMiddleware, adminMiddleware, async (req, res) => {
 });
 
 
-// dYs? UPDATE COMPLAINT BY USER
+// 🚀 UPDATE COMPLAINT BY USER
 router.patch("/:id/edit-complaint", authMiddleware, async (req, res) => {
   try {
     const complaint = await Complaint.findById(req.params.id);
     if (!complaint) return res.status(404).json({ message: "Not found" });
-    
-    // Ensure the user owns the complaint
-    if (complaint.userId !== req.user.uid) {
+
+    // Ensure the user owns the complaint (match by uid or verified email)
+    const reqEmail = (req.user.email || "").toLowerCase().trim();
+    const complaintEmail = (complaint.userEmail || "").toLowerCase().trim();
+    const isOwner =
+      (complaint.userId && complaint.userId === req.user.uid) ||
+      (reqEmail && complaintEmail && reqEmail === complaintEmail);
+
+    if (!isOwner && req.user.role !== "admin") {
       return res.status(403).json({ message: "Not authorized to edit this complaint" });
     }
 
-    const { problemType, description } = req.body;
-    
-    if (problemType) complaint.problemType = problemType;
-    if (description) complaint.description = description;
+    const {
+      problemType,
+      description,
+      severity,
+      department,
+      authorityType,
+      authorityBody,
+      location,
+      locationAddress,
+      state,
+      district,
+      city,
+      area,
+      userName,
+      formalLetter,
+      translatedLetter,
+      translatedLanguage,
+    } = req.body;
 
-    // Optional: Add to timeline so there's a record of edit
+    if (problemType !== undefined) {
+      const trimmedProblemType = String(problemType).trim();
+      if (!trimmedProblemType) {
+        return res.status(400).json({ message: "Problem type cannot be empty" });
+      }
+      complaint.problemType = trimmedProblemType;
+    }
+
+    if (description !== undefined) {
+      const trimmedDescription = String(description).trim();
+      if (!trimmedDescription) {
+        return res.status(400).json({ message: "Description cannot be empty" });
+      }
+      complaint.description = trimmedDescription;
+    }
+
+    if (severity !== undefined) {
+      const sevMap = { low: "Low", medium: "Medium", high: "High" };
+      const normalizedSeverity = sevMap[String(severity).trim().toLowerCase()];
+      if (normalizedSeverity) {
+        complaint.severity = normalizedSeverity;
+        complaint.priority = normalizedSeverity === "High" ? 30 : normalizedSeverity === "Low" ? 10 : 20;
+      }
+    }
+
+    if (department !== undefined) {
+      complaint.department = String(department).trim() || "General Municipal Department";
+    }
+
+    if (authorityType !== undefined) {
+      const allowedAuthorityTypes = ["gram_panchayat", "municipal_council", "municipal_corporation"];
+      if (allowedAuthorityTypes.includes(authorityType)) {
+        complaint.authorityType = authorityType;
+      }
+    }
+
+    if (authorityBody !== undefined) {
+      complaint.authorityBody = String(authorityBody).trim();
+    }
+
+    if (userName !== undefined) {
+      const trimmedUserName = String(userName).trim();
+      if (trimmedUserName) {
+        complaint.userName = trimmedUserName;
+      }
+    }
+
+    if (location !== undefined || locationAddress !== undefined) {
+      const nextLocation = {
+        lat: complaint.location?.lat,
+        lng: complaint.location?.lng,
+        address: complaint.location?.address || "",
+      };
+
+      if (location && typeof location === "object") {
+        if (location.lat !== undefined && location.lat !== "" && Number.isFinite(Number(location.lat))) {
+          nextLocation.lat = Number(location.lat);
+        }
+        if (location.lng !== undefined && location.lng !== "" && Number.isFinite(Number(location.lng))) {
+          nextLocation.lng = Number(location.lng);
+        }
+        if (location.address !== undefined) {
+          nextLocation.address = String(location.address).trim();
+        }
+      }
+
+      if (locationAddress !== undefined) {
+        nextLocation.address = String(locationAddress).trim();
+      }
+
+      complaint.location = nextLocation;
+    }
+
+    if (state !== undefined) complaint.state = String(state).trim();
+    if (district !== undefined) complaint.district = String(district).trim();
+    if (city !== undefined) complaint.city = String(city).trim();
+    if (area !== undefined) complaint.area = String(area).trim();
+    if (formalLetter !== undefined) complaint.formalLetter = String(formalLetter);
+    if (translatedLetter !== undefined) complaint.translatedLetter = String(translatedLetter);
+    if (translatedLanguage !== undefined) complaint.translatedLanguage = String(translatedLanguage).trim();
+
+    // Record edit in timeline
     complaint.timeline.push({
       status: complaint.status,
-      updatedBy: req.user.name || "User",
+      updatedBy: req.user.name || complaint.userName || "User",
       remarks: "User edited complaint details.",
       timestamp: new Date()
     });
 
     const updated = await complaint.save();
-    res.json(updated);
+    const doc = updated.toJSON();
+    res.json({
+      ...doc,
+      locationAddress: doc.location?.address || '',
+      id: doc._id,
+    });
   } catch (error) {
     console.error("EDIT COMPLAINT ERROR:", error);
     res.status(500).json({ message: error.message });
