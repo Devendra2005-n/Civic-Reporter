@@ -4,6 +4,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { LogIn, Mail, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { workerLogin } from '../services/workerApi';
+import { isAdminEmail } from '../utils/authConstants';
 
 // Clean SaaS input component
 const AnimatedInput = ({ 
@@ -54,7 +56,7 @@ const AnimatedInput = ({
 
 const Login = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, adminLogin } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -73,9 +75,32 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    const cleanEmail = String(email || '').trim().toLowerCase();
+
     setLoading(true);
     try {
-      await login(email, password);
+      // 1. Admin account -> isolated Admin session ("civic-admin")
+      if (isAdminEmail(cleanEmail)) {
+        await adminLogin(cleanEmail, password);
+        toast.success('Admin session verified!');
+        navigate('/admin', { replace: true });
+        return;
+      }
+
+      // 2. Registered Field Worker -> isolated Worker session ("workerToken")
+      try {
+        const workerRes = await workerLogin(cleanEmail, password);
+        if (workerRes?.token) {
+          toast.success(`Welcome back, ${workerRes.worker?.name || 'Worker'}!`);
+          navigate('/worker/dashboard', { replace: true });
+          return;
+        }
+      } catch {
+        // Not a worker credential — continue to Citizen Firebase login
+      }
+
+      // 3. Citizen account -> isolated Citizen session ([DEFAULT])
+      await login(cleanEmail, password);
       toast.success('Welcome back! 🎉');
       navigate('/');
     } catch (err) {
@@ -126,7 +151,7 @@ const Login = () => {
             Welcome Back
           </h1>
           <p className="text-[#6B7280] text-xs">
-            Sign in to Civic Reporter to continue
+            Sign in with your Citizen, Field Worker, or Admin account
           </p>
         </div>
 

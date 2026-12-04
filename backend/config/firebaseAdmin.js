@@ -2,6 +2,7 @@ import admin from 'firebase-admin';
 import { readFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import tls from 'tls';
 import dotenv from 'dotenv';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,9 +12,17 @@ const __dirname = dirname(__filename);
 dotenv.config({ path: join(__dirname, '..', '.env') });
 dotenv.config();
 
-// Fix TLS & gRPC verification issues in local/dev environments
+// Fix TLS & gRPC verification issues in local/dev environments without disabling verification when system CAs are supported
 if (process.env.NODE_ENV !== 'production') {
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+  if (typeof tls.getCACertificates === 'function' && typeof tls.setDefaultCACertificates === 'function') {
+    const mergedCAs = new Set([
+      ...tls.getCACertificates('default'),
+      ...tls.getCACertificates('system'),
+    ]);
+    tls.setDefaultCACertificates([...mergedCAs]);
+  } else {
+    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+  }
   process.env.GRPC_SSL_CIPHER_SUITES = 'HIGH+ECDSA:HIGH+RSA:HIGH+DSS';
 }
 

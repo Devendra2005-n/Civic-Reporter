@@ -22,14 +22,17 @@ const workerSchema = new mongoose.Schema(
       type: String,
       required: [true, "Department is required"],
       enum: [
+        "Sanitation",
+        "Water & Sewage",
+        "Road & Infrastructure",
+        "Electricity",
         "Roads & Potholes",
         "Solid Waste Management",
         "Street Lighting & Electrical",
-        "Water & Sewage",
         "Parks & Public Amenities",
         "General Municipal Department",
       ],
-      default: "General Municipal Department",
+      default: "Road & Infrastructure",
     },
     age: {
       type: Number,
@@ -46,6 +49,11 @@ const workerSchema = new mongoose.Schema(
       type: String,
       enum: ["Active", "Busy", "On-Leave"],
       default: "Active",
+    },
+    password: {
+      type: String,
+      default: "",
+      select: false,
     },
     activeTasksCount: {
       type: Number,

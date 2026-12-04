@@ -14,6 +14,7 @@ const SCRIPT_PATH = path.resolve(__dirname, '..', '..', 'ml_service', 'clip_gate
 
 let clipSession = null;
 let clipTextData = null;
+let clipEnginePromise = null;
 
 function resolveExistingPath(candidates) {
   for (const p of candidates) {
@@ -26,30 +27,38 @@ async function getClipOnnxEngine() {
   if (clipSession && clipTextData) {
     return { session: clipSession, textData: clipTextData };
   }
-
-  const modelPath = resolveExistingPath([
-    path.join(__dirname, '..', 'ml', 'clip_visual_int8.onnx'),
-    path.join(process.cwd(), 'ml', 'clip_visual_int8.onnx'),
-    path.join(process.cwd(), 'backend', 'ml', 'clip_visual_int8.onnx'),
-  ]);
-
-  const textPath = resolveExistingPath([
-    path.join(__dirname, '..', 'ml', 'clip_text_embeddings.json'),
-    path.join(process.cwd(), 'ml', 'clip_text_embeddings.json'),
-    path.join(process.cwd(), 'backend', 'ml', 'clip_text_embeddings.json'),
-  ]);
-
-  if (!modelPath || !textPath) {
-    return null;
+  if (clipEnginePromise) {
+    return clipEnginePromise;
   }
 
-  clipTextData = JSON.parse(fs.readFileSync(textPath, 'utf8'));
-  console.log(`[CLIP-Node] Loading quantized CLIP ONNX model from: ${modelPath}...`);
-  clipSession = await ort.InferenceSession.create(modelPath, {
-    executionProviders: ['cpu'],
-  });
-  console.log('✅ [CLIP-Node] Zero-shot CLIP ONNX engine ready in Node.js!');
-  return { session: clipSession, textData: clipTextData };
+  clipEnginePromise = (async () => {
+    const modelPath = resolveExistingPath([
+      path.join(__dirname, '..', 'ml', 'clip_visual_int8.onnx'),
+      path.join(process.cwd(), 'ml', 'clip_visual_int8.onnx'),
+      path.join(process.cwd(), 'backend', 'ml', 'clip_visual_int8.onnx'),
+    ]);
+
+    const textPath = resolveExistingPath([
+      path.join(__dirname, '..', 'ml', 'clip_text_embeddings.json'),
+      path.join(process.cwd(), 'ml', 'clip_text_embeddings.json'),
+      path.join(process.cwd(), 'backend', 'ml', 'clip_text_embeddings.json'),
+    ]);
+
+    if (!modelPath || !textPath) {
+      clipEnginePromise = null;
+      return null;
+    }
+
+    clipTextData = JSON.parse(fs.readFileSync(textPath, 'utf8'));
+    console.log(`[CLIP-Node] Loading quantized CLIP ONNX model from: ${modelPath}...`);
+    clipSession = await ort.InferenceSession.create(modelPath, {
+      executionProviders: ['cpu'],
+    });
+    console.log('✅ [CLIP-Node] Zero-shot CLIP ONNX engine ready in Node.js!');
+    return { session: clipSession, textData: clipTextData };
+  })();
+
+  return clipEnginePromise;
 }
 
 function dotProduct(a, b) {
@@ -83,14 +92,20 @@ async function loadImageBytes(imageInput) {
   throw new Error('Invalid image input for CLIP');
 }
 
-export async function runClipOnnxInNode(imageInput) {
+export function cosineSimilarity(vecA, vecB) {
+  if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length === 0 || vecA.length !== vecB.length) {
+    return 0;
+  }
+  return dotProduct(vecA, vecB);
+}
+
+export async function getClipVisualEmbedding(imageInput) {
   const engine = await getClipOnnxEngine();
   if (!engine) return null;
 
   const { session, textData } = engine;
   const imageBytes = await loadImageBytes(imageInput);
 
-  // Match OpenAI CLIP preprocess: bicubic resize shortest edge to 224 + center crop 224x224
   const rawBuffer = await sharp(imageBytes)
     .rotate()
     .resize(224, 224, { fit: 'cover', position: 'centre', kernel: sharp.kernel.cubic })
@@ -117,7 +132,15 @@ export async function runClipOnnxInNode(imageInput) {
   const outputName = session.outputNames[0];
   const tensor = new ort.Tensor('float32', floatArr, [1, 3, 224, 224]);
   const outputs = await session.run({ [inputName]: tensor });
-  const imgEmbedding = l2Normalize(Array.from(outputs[outputName].data));
+  return l2Normalize(Array.from(outputs[outputName].data));
+}
+
+export async function runClipOnnxInNode(imageInput) {
+  const engine = await getClipOnnxEngine();
+  if (!engine) return null;
+
+  const { textData } = engine;
+  const imgEmbedding = await getClipVisualEmbedding(imageInput);
 
   const civicEntries = textData.civicPrompts || [];
   const nonCivicEntries = textData.nonCivicPrompts || [];

@@ -27,6 +27,40 @@ export const SEVERITY_LEVELS = [
 ];
 
 /**
+ * Normalize backend status variants (e.g. OPEN, IN_PROGRESS, RESOLVED)
+ * into the canonical Admin UI status values: Pending, Assigned, In Progress, Resolved.
+ */
+export const normalizeComplaintStatus = (status) => {
+  const raw = String(status || "").trim().toLowerCase().replace(/_/g, " ");
+  if (raw === "resolved") return "Resolved";
+  if (raw === "approved") return "Approved";
+  if (raw === "rejected") return "Rejected";
+  if (raw === "in progress") return "In Progress";
+  if (raw === "assigned") return "Assigned";
+  if (
+    !raw ||
+    raw === "pending" ||
+    raw === "open" ||
+    raw === "submitted" ||
+    raw === "under review" ||
+    raw === "escalated"
+  ) {
+    return "Pending";
+  }
+  return String(status).trim();
+};
+
+/**
+ * Normalize severity variants (e.g. low/medium/high) into Low, Medium, or High.
+ */
+export const normalizeComplaintSeverity = (severity) => {
+  const raw = String(severity || "").trim().toLowerCase();
+  if (raw === "high") return "High";
+  if (raw === "low") return "Low";
+  return "Medium";
+};
+
+/**
  * Build the formal "To," recipient header block from authority and location fields.
  */
 export const buildAuthorityHeader = ({ authorityType, authorityBody, area, city, district, state }) => {

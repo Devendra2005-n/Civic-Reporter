@@ -1,17 +1,36 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getComplaintById, upvoteComplaint, citizenResolveComplaint, uploadImage } from '../services/api';
+import {
+  getComplaintById,
+  upvoteComplaint,
+  citizenResolveComplaint,
+  updateComplaint,
+  deleteComplaint,
+  sendComplaintEmail,
+  getWorkers,
+  assignWorkerToComplaint,
+  verifyResolutionEvidence,
+} from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { ThumbsUp, MapPin, ArrowLeft, Clock, AlertTriangle, Image as ImageIcon, CheckCircle2, Building2, Shield, Download, Globe, Heart, X, ChevronLeft, ChevronRight, Share2, Maximize2, Copy, Check, FileText, Trophy, Loader2 } from 'lucide-react';
+import {
+  ThumbsUp, MapPin, ArrowLeft, Clock, AlertTriangle, Image as ImageIcon, CheckCircle2,
+  Building2, Shield, ShieldCheck, Download, Globe, Heart, X, ChevronLeft, ChevronRight,
+  Share2, Maximize2, Copy, Check, FileText, Trophy, Loader2, HardHat, Flag, Mail,
+  Trash2, Camera, UploadCloud, MessageSquare
+} from 'lucide-react';
 import StatusTracker from '../components/StatusTracker';
+import ResolutionVerificationBanner from '../components/ResolutionVerificationBanner';
 import MagneticButton from '../components/MagneticButton';
 import TiltCard from '../components/TiltCard';
 import html2pdf from 'html2pdf.js';
 import exifr from 'exifr';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatComplaintId } from '../utils/formatters';
+import { normalizeComplaintStatus, normalizeComplaintSeverity } from '../utils/complaintConstants';
+import { getDepartment, getDepartmentMeta } from '../utils/departments';
+import { useComplaintLiveSync } from '../hooks/useComplaintLiveSync';
 import toast from 'react-hot-toast';
 
 const AUTHORITY_LABELS = {
@@ -23,7 +42,7 @@ const AUTHORITY_LABELS = {
 const Details = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isAdmin } = useAuth();
   const { t } = useLanguage();
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -40,7 +59,27 @@ const Details = () => {
   const [citizenResolveImage, setCitizenResolveImage] = useState(null);
   const [citizenResolveImagePreview, setCitizenResolveImagePreview] = useState(null);
   const [citizenResolveRemarks, setCitizenResolveRemarks] = useState('');
+  const [citizenVerifying, setCitizenVerifying] = useState(false);
+  const [citizenVerifyResult, setCitizenVerifyResult] = useState(null);
   const [isSubmittingResolve, setIsSubmittingResolve] = useState(false);
+
+  // Admin Moderation & Dispatch State
+  const [workers, setWorkers] = useState([]);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [adminModalType, setAdminModalType] = useState(null); // 'resolve' | 'verification' | 'flag' | 'remark'
+  const [adminModalTarget, setAdminModalTarget] = useState(null);
+  const [adminModalInput, setAdminModalInput] = useState('');
+  const [adminResolveFile, setAdminResolveFile] = useState(null);
+  const [adminResolvePreview, setAdminResolvePreview] = useState(null);
+  const [adminResolveUploading, setAdminResolveUploading] = useState(false);
+  const [adminVerifyResult, setAdminVerifyResult] = useState(null);
+  const adminResolveInputRef = useRef(null);
+  const adminResolveCameraRef = useRef(null);
+
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [selectedWorkerId, setSelectedWorkerId] = useState('');
+  const [assignWorkerEmail, setAssignWorkerEmail] = useState('');
+  const [assigningWorker, setAssigningWorker] = useState(false);
 
   const pdfRef = useRef();
 
@@ -146,23 +185,281 @@ const Details = () => {
     );
   };
 
-  useEffect(() => {
-    const fetchComplaint = async () => {
-      try {
-        const res = await getComplaintById(id);
-        setComplaint(res.data);
-        // Check if the current user has already upvoted
-        if (user && res.data.upvotedBy) {
-          setHasUpvoted(res.data.upvotedBy.includes(user.uid));
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
+  const refreshComplaint = useCallback(async () => {
+    try {
+      const res = await getComplaintById(id);
+      setComplaint(res.data);
+      if (user && res.data.upvotedBy) {
+        setHasUpvoted(res.data.upvotedBy.includes(user.uid));
       }
-    };
-    fetchComplaint();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   }, [id, user]);
+
+  useEffect(() => {
+    refreshComplaint();
+  }, [refreshComplaint]);
+
+  useComplaintLiveSync({
+    enabled: Boolean(id),
+    onEvent: (payload) => {
+      const eventId = String(payload?.complaintId || payload?.complaint?._id || payload?.complaint?.id || '');
+      if (eventId !== String(id)) return;
+      if (payload?.type === 'deleted') {
+        toast.error('This complaint has been removed.');
+        navigate('/dashboard');
+        return;
+      }
+      if (payload?.complaint) {
+        setComplaint((prev) => (prev ? { ...prev, ...payload.complaint } : payload.complaint));
+      }
+    },
+    onFocusRefresh: refreshComplaint,
+  });
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    getWorkers()
+      .then((res) => setWorkers(Array.isArray(res.data) ? res.data : []))
+      .catch((err) => console.error('Failed to load workers:', err));
+  }, [isAdmin]);
+
+  // --- Admin Action Handlers ---
+  const handleAdminStatusChange = async (newStatus) => {
+    if (!complaint) return;
+    const currentNorm = normalizeComplaintStatus(complaint.status);
+    if (currentNorm === newStatus) return;
+
+    if (newStatus === 'Resolved') {
+      setAdminModalTarget({ newStatus });
+      setAdminModalType('resolve');
+      setAdminModalInput('');
+      setAdminResolveFile(null);
+      setAdminResolvePreview(null);
+      setAdminVerifyResult(null);
+      setAdminModalOpen(true);
+      return;
+    }
+
+    try {
+      const res = await updateComplaint(id, { status: newStatus });
+      setComplaint(res.data);
+      toast.success(`Status updated to ${newStatus}`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update status');
+    }
+  };
+
+  const openAdminVerificationModal = (newVerification) => {
+    setAdminModalTarget({ newVerification });
+    setAdminModalType('verification');
+    setAdminModalInput('');
+    setAdminModalOpen(true);
+  };
+
+  const openAdminFlagModal = () => {
+    const alreadyFlagged = complaint?.spamStatus === 'flagged' || complaint?.verificationStatus === 'Suspicious';
+    setAdminModalTarget({ alreadyFlagged });
+    setAdminModalType('flag');
+    setAdminModalInput(complaint?.flagReason || '');
+    setAdminModalOpen(true);
+  };
+
+  const openAdminRemarkModal = () => {
+    setAdminModalTarget({});
+    setAdminModalType('remark');
+    setAdminModalInput('');
+    setAdminModalOpen(true);
+  };
+
+  const handleAdminUnflag = async () => {
+    try {
+      const res = await updateComplaint(id, {
+        spamStatus: 'clean',
+        verificationStatus: 'Pending',
+        flagReason: '',
+        adminRemarks: 'Unflagged by admin',
+      });
+      setComplaint(res.data);
+      setAdminModalOpen(false);
+      toast.success('Complaint removed from Flagged Queue');
+    } catch {
+      toast.error('Failed to unflag complaint');
+    }
+  };
+
+  const handleAdminResolveFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    setAdminResolveFile(file);
+    setAdminResolvePreview(URL.createObjectURL(file));
+    setAdminVerifyResult(null);
+    setAdminResolveUploading(true);
+    try {
+      const verifyRes = await verifyResolutionEvidence(id, file);
+      setAdminVerifyResult(verifyRes.data);
+      if (verifyRes.data?.verified) {
+        toast.success('Resolution evidence verified ✅');
+      } else {
+        toast.error(verifyRes.data?.reason || 'Uploaded evidence failed verification');
+      }
+    } catch (err) {
+      const errMsg = err.response?.data?.reason || err.response?.data?.message || 'Failed to verify resolution image';
+      setAdminVerifyResult({
+        verified: false,
+        verdict: 'VERIFICATION_ERROR',
+        reason: errMsg,
+        checks: { isNotDuplicate: false, isAuthenticPhoto: false, isRelevantScene: false, isIssueResolved: false },
+      });
+      toast.error(errMsg);
+    } finally {
+      setAdminResolveUploading(false);
+    }
+  };
+
+  const submitAdminModal = async () => {
+    try {
+      if (adminModalType === 'resolve') {
+        if (adminResolveFile && (!adminVerifyResult || !adminVerifyResult.verified)) {
+          toast.error('Please upload a valid, verified resolution photo or remove the rejected photo.');
+          return;
+        }
+        const payload = {
+          status: 'Resolved',
+          afterImageUrl: adminVerifyResult?.afterImageUrl || '',
+        };
+        if (adminVerifyResult?.verified) {
+          payload.afterImageHash = adminVerifyResult.afterImageHash || '';
+          payload.afterImageFingerprint = adminVerifyResult.afterImageFingerprint || '';
+          payload.resolutionVerification = {
+            verified: true,
+            verdict: adminVerifyResult.verdict,
+            summary: adminVerifyResult.summary,
+            checks: adminVerifyResult.checks,
+            metrics: adminVerifyResult.metrics,
+            checkedAt: adminVerifyResult.checkedAt || new Date().toISOString(),
+          };
+        }
+        const res = await updateComplaint(id, payload);
+        setComplaint(res.data);
+        setAdminResolveFile(null);
+        setAdminResolvePreview(null);
+        setAdminVerifyResult(null);
+        toast.success('Issue marked as Resolved ✅');
+      } else if (adminModalType === 'verification') {
+        const updates = {
+          verificationStatus: adminModalTarget.newVerification,
+          adminRemarks: adminModalInput || `Verification status overridden to ${adminModalTarget.newVerification}`,
+        };
+        if (adminModalTarget.newVerification === 'Approved manually') {
+          updates.spamStatus = 'clean';
+          updates.flagReason = '';
+        }
+        const res = await updateComplaint(id, updates);
+        setComplaint(res.data);
+        toast.success('Verification updated');
+      } else if (adminModalType === 'flag') {
+        const reason = adminModalInput.trim() || 'Flagged by admin for review';
+        const res = await updateComplaint(id, {
+          spamStatus: 'flagged',
+          verificationStatus: 'Suspicious',
+          flagReason: reason,
+          adminRemarks: reason,
+        });
+        setComplaint(res.data);
+        toast.success('Complaint moved to Flagged Queue 🚩');
+      } else if (adminModalType === 'remark') {
+        if (!adminModalInput.trim()) {
+          toast.error('Please enter a remark');
+          return;
+        }
+        const res = await updateComplaint(id, {
+          adminRemarks: adminModalInput.trim(),
+        });
+        setComplaint(res.data);
+        toast.success('Remark added to timeline!');
+      }
+      setAdminModalOpen(false);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to process action');
+    }
+  };
+
+  const handleOpenAssignModal = () => {
+    if (!complaint) return;
+    const existingWorkerId =
+      typeof complaint.assignedWorker === 'object' && complaint.assignedWorker !== null
+        ? (complaint.assignedWorker._id || complaint.assignedWorker.id || '')
+        : (complaint.assignedWorker || '');
+    const matched = workers.find((w) => (w._id || w.id) === existingWorkerId);
+    setSelectedWorkerId(matched ? (matched._id || matched.id) : '');
+    setAssignWorkerEmail(complaint.assignedWorkerEmail || matched?.email || '');
+    setAssignModalOpen(true);
+  };
+
+  const handleAssignWorkerSubmit = async (e) => {
+    e?.preventDefault?.();
+    if (!selectedWorkerId || !complaint) {
+      toast.error('Please select a worker to assign');
+      return;
+    }
+    const chosenWorker = workers.find((w) => (w._id || w.id) === selectedWorkerId);
+    const targetEmail = (assignWorkerEmail || chosenWorker?.email || '').trim();
+    if (!targetEmail) {
+      toast.error("Please enter the worker's email address");
+      return;
+    }
+
+    setAssigningWorker(true);
+    try {
+      const res = await assignWorkerToComplaint(complaint.id || complaint._id, selectedWorkerId, targetEmail);
+      const emailResult = res.data?.emailResult || res.data?.smsResult;
+      if (emailResult?.success) {
+        toast.success(`Assigned to ${chosenWorker?.name || 'Worker'}! Task email sent to ${targetEmail} 📧`, { duration: 6000 });
+      } else {
+        toast.error(`Assigned, but email failed: ${emailResult?.message || 'Email error'}`, { duration: 6000 });
+      }
+      setAssignModalOpen(false);
+      await refreshComplaint();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to assign worker');
+    } finally {
+      setAssigningWorker(false);
+    }
+  };
+
+  const handleAdminSendEmail = async () => {
+    if (!complaint) return;
+    let targetEmail = complaint.userEmail;
+    if (!targetEmail) {
+      targetEmail = window.prompt('No user email is associated with this complaint. Enter an email address to send the resolution to:');
+      if (!targetEmail) return;
+    } else if (!window.confirm(`Send resolution email to ${targetEmail}?`)) {
+      return;
+    }
+
+    toast.loading('Sending email...', { id: 'details-email-toast' });
+    try {
+      await sendComplaintEmail(complaint.id || complaint._id, { emailType: 'resolved', targetEmail });
+      toast.success(`Email sent successfully to ${targetEmail}!`, { id: 'details-email-toast' });
+    } catch {
+      toast.error('Failed to send email', { id: 'details-email-toast' });
+    }
+  };
+
+  const handleAdminDelete = async () => {
+    if (!window.confirm('Delete this complaint? This cannot be undone.')) return;
+    try {
+      await deleteComplaint(id);
+      toast.success('Complaint deleted successfully');
+      navigate('/admin');
+    } catch {
+      toast.error('Failed to delete complaint');
+    }
+  };
 
   const handleUpvote = async (e) => {
     if (upvoting) return;
@@ -197,9 +494,37 @@ const Details = () => {
     }
   };
 
+  const handleCitizenResolveFileChange = async (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    setCitizenResolveImage(file);
+    setCitizenResolveImagePreview(URL.createObjectURL(file));
+    setCitizenVerifyResult(null);
+    setCitizenVerifying(true);
+    try {
+      const verifyRes = await verifyResolutionEvidence(id, file);
+      setCitizenVerifyResult(verifyRes.data);
+      if (verifyRes.data?.verified) {
+        toast.success('Resolution photo verified ✅');
+      } else {
+        toast.error(verifyRes.data?.reason || 'Proof photo failed verification');
+      }
+    } catch (err) {
+      const errMsg = err.response?.data?.reason || err.response?.data?.message || 'Failed to verify proof image';
+      setCitizenVerifyResult({
+        verified: false,
+        verdict: 'VERIFICATION_ERROR',
+        reason: errMsg,
+        checks: { isNotDuplicate: false, isAuthenticPhoto: false, isRelevantScene: false, isIssueResolved: false },
+      });
+      toast.error(errMsg);
+    } finally {
+      setCitizenVerifying(false);
+    }
+  };
+
   const handleCitizenResolve = async () => {
-    if (!citizenResolveImage) {
-      toast.error("Please upload a proof image.");
+    if (!citizenResolveImage || !citizenVerifyResult?.verified) {
+      toast.error("Please upload a verified resolution proof image.");
       return;
     }
     if (!citizenResolveRemarks.trim()) {
@@ -209,13 +534,19 @@ const Details = () => {
 
     setIsSubmittingResolve(true);
     try {
-      toast.loading("Uploading image...", { id: "resolveUpload" });
-      const uploadRes = await uploadImage(citizenResolveImage);
-      const uploadedUrl = uploadRes.data.imageUrl;
-      
       toast.loading("Updating resolution...", { id: "resolveUpload" });
       const res = await citizenResolveComplaint(id, {
-        proofImageUrl: uploadedUrl,
+        proofImageUrl: citizenVerifyResult.afterImageUrl,
+        afterImageHash: citizenVerifyResult.afterImageHash || '',
+        afterImageFingerprint: citizenVerifyResult.afterImageFingerprint || '',
+        resolutionVerification: {
+          verified: true,
+          verdict: citizenVerifyResult.verdict,
+          summary: citizenVerifyResult.summary,
+          checks: citizenVerifyResult.checks,
+          metrics: citizenVerifyResult.metrics,
+          checkedAt: citizenVerifyResult.checkedAt || new Date().toISOString(),
+        },
         remarks: citizenResolveRemarks
       });
 
@@ -224,6 +555,7 @@ const Details = () => {
       setShowCitizenResolveModal(false);
       setCitizenResolveImage(null);
       setCitizenResolveImagePreview(null);
+      setCitizenVerifyResult(null);
       setCitizenResolveRemarks('');
     } catch (error) {
       console.error(error);
@@ -368,26 +700,42 @@ const Details = () => {
           </button>
 
           {/* Severity Badge */}
-          <span className={`px-2.5 py-1 text-xs font-semibold rounded-lg border shadow-2xs ${
-            complaint.severity === 'High' 
-              ? 'bg-rose-50 text-rose-700 border-rose-200' 
-              : complaint.severity === 'Medium'
-                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-          }`}>
-            {complaint.severity || 'Medium'} {t('details_priority')}
-          </span>
+          {(() => {
+            const normSev = normalizeComplaintSeverity(complaint.severity);
+            return (
+              <span className={`px-2.5 py-1 text-xs font-semibold rounded-lg border shadow-2xs ${
+                normSev === 'High' 
+                  ? 'bg-rose-50 text-rose-700 border-rose-200' 
+                  : normSev === 'Medium'
+                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              }`}>
+                {normSev} {t('details_priority')}
+              </span>
+            );
+          })()}
 
           {/* Status Badge */}
-          <span className={`px-2.5 py-1 text-xs font-semibold rounded-lg border shadow-2xs ${
-            complaint.status === 'Resolved'
-              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-              : complaint.status === 'In Progress'
-                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                : 'bg-sky-50 text-sky-700 border-sky-200'
-          }`}>
-            {complaint.status}
-          </span>
+          {(() => {
+            const normStatus = normalizeComplaintStatus(complaint.status);
+            return (
+              <span className={`px-2.5 py-1 text-xs font-semibold rounded-lg border shadow-2xs ${
+                normStatus === 'Resolved'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : normStatus === 'Approved'
+                    ? 'bg-teal-50 text-teal-700 border-teal-200'
+                    : normStatus === 'Assigned'
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                      : normStatus === 'Rejected'
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : normStatus === 'In Progress'
+                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                          : 'bg-sky-50 text-sky-700 border-sky-200'
+              }`}>
+                {normStatus}
+              </span>
+            );
+          })()}
         </div>
 
         {/* Right side: Quick Download PDF */}
@@ -401,6 +749,184 @@ const Details = () => {
           </button>
         </div>
       </div>
+
+      {/* Admin Controls & Moderation Bar (Visible for Admins) */}
+      {isAdmin && (() => {
+        const normStatus = normalizeComplaintStatus(complaint.status);
+        const isFlagged = complaint.spamStatus === 'flagged' || complaint.verificationStatus === 'Suspicious';
+        const deptName = complaint.department || getDepartment(complaint.problemType);
+        const deptMeta = getDepartmentMeta(deptName);
+        return (
+          <div className="mb-6 bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-xs space-y-4">
+            {/* Header + Action Buttons */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-[#F1F5F9]">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+                <ShieldCheck className="w-4 h-4 text-[#0284C7]" />
+                <span>Admin Moderation & Dispatch Controls</span>
+              </div>
+
+              {/* All Moderator Action Buttons */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenAssignModal}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#EEF2FF] text-[#4F46E5] border border-[#C7D2FE] hover:bg-[#4F46E5] hover:text-white rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+                  title={complaint.assignedWorkerName ? `Assigned to ${complaint.assignedWorkerName} - Click to Reassign` : 'Assign Worker & Dispatch Email'}
+                >
+                  <HardHat className="w-3.5 h-3.5" />
+                  <span>{complaint.assignedWorkerName ? 'Reassign Worker' : 'Assign Worker'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={openAdminFlagModal}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 border rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-2xs ${
+                    isFlagged
+                      ? 'bg-[#EA580C] text-white border-[#EA580C] hover:bg-[#C2410C]'
+                      : 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A] hover:bg-[#D97706] hover:text-white'
+                  }`}
+                  title={isFlagged ? 'Flagged in Queue (Click to edit or unflag)' : 'Flag Complaint to Queue'}
+                >
+                  <Flag className="w-3.5 h-3.5" />
+                  <span>{isFlagged ? 'Flagged' : 'Flag'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleAdminSendEmail}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F0FDF4] text-[#16A34A] border border-[#BBF7D0] hover:bg-[#16A34A] hover:text-white rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+                  title="Send Resolution Email"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Send Email</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={openAdminRemarkModal}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F8FAFC] text-[#334155] border border-[#E2E8F0] hover:bg-[#0F172A] hover:text-white rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+                  title="Add Timeline Remark"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>Add Remark</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={downloadPDF}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F0F9FF] text-[#0284C7] border border-[#BAE6FD] hover:bg-[#0284C7] hover:text-white rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+                  title="Download PDF Docket"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>PDF</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleAdminDelete}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FFF1F2] text-[#E11D48] border border-[#FECDD3] hover:bg-[#E11D48] hover:text-white rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+                  title="Delete Complaint"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 3-Column Overview & Controls: AI Validation | Status & Worker | Department */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {/* Column 1: AI Validation */}
+              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 flex flex-col items-center justify-center text-center space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                  AI Validation
+                </span>
+                <span className={`text-xs px-3 py-1 rounded-full font-bold ${
+                  complaint.verificationStatus === 'Approved manually' || complaint.verificationStatus === 'Verified'
+                    ? 'bg-[#F0FDF4] text-[#16A34A] border border-[#BBF7D0]'
+                    : complaint.verificationStatus === 'Rejected manually' || complaint.verificationStatus === 'Rejected' || complaint.verificationStatus === 'Spam'
+                      ? 'bg-[#FFF1F2] text-[#E11D48] border border-[#FECDD3]'
+                      : complaint.verificationStatus === 'Suspicious'
+                        ? 'bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A]'
+                        : 'bg-white text-[#64748B] border border-[#E2E8F0]'
+                }`}>
+                  {complaint.verificationStatus || 'Pending'}
+                </span>
+                <div className="flex items-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => openAdminVerificationModal('Approved manually')}
+                    title="Approve manually (syncs status)"
+                    className="p-1.5 bg-white hover:bg-[#F0FDF4] text-emerald-600 rounded-lg border border-[#E2E8F0] hover:border-[#BBF7D0] transition cursor-pointer shadow-2xs"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAdminVerificationModal('Rejected manually')}
+                    title="Reject manually (syncs status)"
+                    className="p-1.5 bg-white hover:bg-[#FFF1F2] text-rose-600 rounded-lg border border-[#E2E8F0] hover:border-[#FECDD3] transition cursor-pointer shadow-2xs"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Column 2: Status & Assigned Worker */}
+              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 flex flex-col items-center justify-center text-center space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                  Status
+                </span>
+                <select
+                  value={normStatus}
+                  onChange={(e) => handleAdminStatusChange(e.target.value)}
+                  className={`text-xs font-bold rounded-xl px-3.5 py-1.5 outline-none cursor-pointer border shadow-2xs transition-all ${
+                    normStatus === 'Resolved'
+                      ? 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
+                      : normStatus === 'Approved'
+                        ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
+                        : normStatus === 'In Progress'
+                          ? 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]'
+                          : normStatus === 'Assigned'
+                            ? 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]'
+                            : normStatus === 'Rejected'
+                              ? 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]'
+                              : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                  }`}
+                >
+                  <option value="Pending" className="bg-white text-[#92400E]">Pending</option>
+                  <option value="Approved" className="bg-white text-[#047857]">Approved</option>
+                  <option value="Assigned" className="bg-white text-[#4F46E5]">Assigned</option>
+                  <option value="In Progress" className="bg-white text-[#0369A1]">In Progress</option>
+                  <option value="Resolved" className="bg-white text-[#166534]">Resolved</option>
+                  <option value="Rejected" className="bg-white text-[#BE123C]">Rejected</option>
+                </select>
+                {complaint.assignedWorkerName ? (
+                  <span
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full"
+                    title={complaint.assignedWorkerPhone ? `Worker Phone: +91 ${complaint.assignedWorkerPhone}` : undefined}
+                  >
+                    <HardHat className="w-3 h-3" />
+                    <span>{complaint.assignedWorkerName}</span>
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-[#94A3B8]">No worker assigned</span>
+                )}
+              </div>
+
+              {/* Column 3: Department */}
+              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 flex flex-col items-center justify-center text-center space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                  Department
+                </span>
+                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-lg ${deptMeta.bg} ${deptMeta.text} border ${deptMeta.border}`}>
+                  <span>{deptMeta.icon}</span>
+                  <span>{deptName.replace(' Department', '')}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Balanced 2-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
@@ -475,20 +1001,30 @@ const Details = () => {
 
             {/* Thumbnail Strip */}
             {hasAfterImage && (
-              <div className="flex gap-2 mt-2.5 px-0.5">
-                {[complaint.imageUrl, complaint.afterImageUrl].map((img, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setShowAfterImage(idx === 1)}
-                    className={`relative w-16 h-16 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
-                      showAfterImage === (idx === 1) 
-                        ? 'border-[#0284C7] ring-2 ring-[#BAE6FD]' 
-                        : 'border-[#E5E7EB] opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <img src={img} alt="" className="w-full h-full object-cover" />
-                  </button>
-                ))}
+              <div className="space-y-2 mt-2.5 px-0.5">
+                <div className="flex gap-2">
+                  {[complaint.imageUrl, complaint.afterImageUrl].map((img, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setShowAfterImage(idx === 1)}
+                      className={`relative w-16 h-16 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                        showAfterImage === (idx === 1) 
+                          ? 'border-[#0284C7] ring-2 ring-[#BAE6FD]' 
+                          : 'border-[#E5E7EB] opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={img} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+                {complaint.resolutionVerification?.verified && (
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] text-[11px] text-[#166534]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+                    <span className="truncate font-medium">
+                      {complaint.resolutionVerification.summary || 'AI-verified resolution evidence'}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
           </motion.div>
@@ -512,17 +1048,15 @@ const Details = () => {
                 </div>
               )}
 
-              {complaint.department && (
-                <div className="flex items-center gap-2.5 p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl">
-                  <div className="w-8 h-8 rounded-lg bg-white border border-[#E5E7EB] flex items-center justify-center shrink-0">
-                    <Building2 className="w-4 h-4 text-[#0284C7]" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] text-[#6B7280] font-semibold uppercase tracking-wider">{t('details_department')}</p>
-                    <p className="text-xs font-bold text-[#0F172A] truncate">{complaint.department}</p>
-                  </div>
+              <div className="flex items-center gap-2.5 p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl">
+                <div className="w-8 h-8 rounded-lg bg-white border border-[#E5E7EB] flex items-center justify-center shrink-0">
+                  <Building2 className="w-4 h-4 text-[#0284C7]" />
                 </div>
-              )}
+                <div className="min-w-0">
+                  <p className="text-[10px] text-[#6B7280] font-semibold uppercase tracking-wider">{t('details_department')}</p>
+                  <p className="text-xs font-bold text-[#0F172A] truncate">{complaint.department || getDepartment(complaint.problemType)}</p>
+                </div>
+              </div>
             </div>
 
             {/* Location Address */}
@@ -767,11 +1301,8 @@ const Details = () => {
                     type="file"
                     accept="image/*"
                     onChange={(e) => {
-                      const file = e.target.files[0];
-                      if (file) {
-                        setCitizenResolveImage(file);
-                        setCitizenResolveImagePreview(URL.createObjectURL(file));
-                      }
+                      const file = e.target.files?.[0];
+                      if (file) handleCitizenResolveFileChange(file);
                     }}
                     className="w-full text-xs text-[#6B7280] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#F0F9FF] file:text-[#0284C7] hover:file:bg-[#E0F2FE] transition-all cursor-pointer"
                   />
@@ -779,14 +1310,21 @@ const Details = () => {
                     <div className="mt-3 relative w-full h-36 rounded-xl overflow-hidden border border-[#E5E7EB]">
                       <img src={citizenResolveImagePreview} alt="Preview" className="w-full h-full object-cover" />
                       <button
+                        type="button"
                         onClick={() => {
                           setCitizenResolveImage(null);
                           setCitizenResolveImagePreview(null);
+                          setCitizenVerifyResult(null);
                         }}
                         className="absolute top-2 right-2 bg-black/60 p-1.5 rounded-full text-white hover:bg-black/80 transition-colors"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
+                    </div>
+                  )}
+                  {(citizenVerifying || citizenVerifyResult) && (
+                    <div className="mt-3">
+                      <ResolutionVerificationBanner verifying={citizenVerifying} result={citizenVerifyResult} />
                     </div>
                   )}
                 </div>
@@ -807,6 +1345,7 @@ const Details = () => {
                     setShowCitizenResolveModal(false);
                     setCitizenResolveImage(null);
                     setCitizenResolveImagePreview(null);
+                    setCitizenVerifyResult(null);
                     setCitizenResolveRemarks('');
                   }} 
                   className="flex-1 py-2.5 px-4 rounded-xl font-semibold text-xs border border-[#D1D5DB] text-[#334155] hover:bg-[#F9FAFB] transition-colors"
@@ -816,13 +1355,358 @@ const Details = () => {
                 </button>
                 <button 
                   onClick={handleCitizenResolve} 
-                  disabled={isSubmittingResolve}
-                  className="flex-1 py-2.5 px-4 bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold text-xs rounded-xl shadow-sm transition-colors flex items-center justify-center"
+                  disabled={isSubmittingResolve || citizenVerifying || !citizenVerifyResult?.verified}
+                  className="flex-1 py-2.5 px-4 bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-50 text-white font-semibold text-xs rounded-xl shadow-sm transition-colors flex items-center justify-center cursor-pointer"
                 >
                   {isSubmittingResolve ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Claim Resolution'}
                 </button>
               </div>
             </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Admin Multipurpose Action Modal (Resolve / Verification / Flag / Remark) */}
+        <AnimatePresence>
+          {isAdmin && adminModalOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 sm:p-6"
+              onClick={() => setAdminModalOpen(false)}
+            >
+              <motion.div
+                initial={{ scale: 0.95, opacity: 0, y: 10 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.95, opacity: 0, y: 10 }}
+                onClick={(e) => e.stopPropagation()}
+                className="bg-white p-6 sm:p-7 rounded-2xl w-full max-w-md space-y-5 border border-[#E2E8F0] shadow-xl"
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-[#F1F5F9]">
+                  <h3 className="text-lg font-bold text-[#0F172A] tracking-tight">
+                    {adminModalType === 'resolve' && 'Mark Issue as Resolved'}
+                    {adminModalType === 'verification' && 'Override Verification Status'}
+                    {adminModalType === 'remark' && 'Add Timeline Remark'}
+                    {adminModalType === 'flag' && (adminModalTarget?.alreadyFlagged ? 'Manage Flagged Complaint' : 'Flag Complaint to Queue')}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setAdminModalOpen(false)}
+                    className="p-1 rounded-lg text-[#94A3B8] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {adminModalType === 'resolve' && (
+                  <>
+                    <p className="text-xs text-[#64748B]">Attach an optional photo showing the completed civic repair or resolution as proof.</p>
+                    <input
+                      ref={adminResolveInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAdminResolveFileChange}
+                      className="hidden"
+                    />
+                    <input
+                      ref={adminResolveCameraRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={handleAdminResolveFileChange}
+                      className="hidden"
+                    />
+
+                    {adminResolvePreview ? (
+                      <div className="space-y-3">
+                        <div className="relative w-full rounded-xl overflow-hidden border border-[#E2E8F0] group shadow-xs">
+                          <img src={adminResolvePreview} alt="Evidence" className="w-full h-48 object-cover" />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAdminResolveFile(null);
+                                setAdminResolvePreview(null);
+                                setAdminVerifyResult(null);
+                              }}
+                              className="bg-red-600 text-white p-2.5 rounded-full hover:bg-red-700 transition shadow cursor-pointer"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                          {adminVerifyResult?.verified && (
+                            <div className="absolute bottom-2 left-2 px-2.5 py-1 bg-emerald-600/90 backdrop-blur text-[10px] font-bold rounded-full text-white flex items-center gap-1 shadow-xs">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Verified Evidence
+                            </div>
+                          )}
+                        </div>
+                        <ResolutionVerificationBanner verifying={adminResolveUploading} result={adminVerifyResult} />
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-3">
+                        <div
+                          onClick={() => adminResolveInputRef.current?.click()}
+                          className="w-full border-2 border-dashed border-[#CBD5E1] hover:border-[#0284C7] rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer transition-all hover:bg-[#F0F9FF]/30 group"
+                        >
+                          <div className="p-3 bg-[#F0F9FF] rounded-xl mb-2 group-hover:scale-105 transition-transform">
+                            <UploadCloud className="w-6 h-6 text-[#0284C7]" />
+                          </div>
+                          <p className="text-xs text-[#0F172A] font-semibold">Click to upload resolved image</p>
+                          <p className="text-[11px] text-[#94A3B8] mt-0.5">JPG, PNG up to 10MB</p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => adminResolveCameraRef.current?.click()}
+                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#F0F9FF] text-[#0284C7] rounded-xl border border-[#BAE6FD] hover:bg-[#E0F2FE] transition-all font-semibold text-xs cursor-pointer shadow-2xs"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>Snap Photo with Camera</span>
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {adminModalType === 'verification' && (
+                  <>
+                    <p className="text-xs text-[#64748B]">
+                      Provide an optional administrative reason for setting verification status to <b>{adminModalTarget?.newVerification}</b>.
+                    </p>
+                    <textarea
+                      value={adminModalInput}
+                      onChange={(e) => setAdminModalInput(e.target.value)}
+                      placeholder="Enter reason for verification override..."
+                      className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 resize-none h-24"
+                    />
+                  </>
+                )}
+
+                {adminModalType === 'remark' && (
+                  <>
+                    <p className="text-xs text-[#64748B]">This remark will appear in the complaint tracking timeline for citizens and officials.</p>
+                    <textarea
+                      value={adminModalInput}
+                      onChange={(e) => setAdminModalInput(e.target.value)}
+                      placeholder="Enter timeline update or remark..."
+                      className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 resize-none h-24"
+                    />
+                  </>
+                )}
+
+                {adminModalType === 'flag' && (
+                  <>
+                    <p className="text-xs text-[#64748B]">
+                      Flagging <b>{complaint.problemType || 'this complaint'}</b> moves it to the <b>Flagged Queue</b> for moderation and anomaly review.
+                    </p>
+                    <textarea
+                      value={adminModalInput}
+                      onChange={(e) => setAdminModalInput(e.target.value)}
+                      placeholder="Enter flag reason (optional, e.g., Suspected duplicate, unclear photo, wrong location)..."
+                      className="w-full bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#D97706] focus:ring-2 focus:ring-[#D97706]/20 resize-none h-24"
+                    />
+                  </>
+                )}
+
+                <div className="flex space-x-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setAdminModalOpen(false)}
+                    className="flex-1 py-2.5 rounded-xl border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  {adminModalType === 'flag' && adminModalTarget?.alreadyFlagged && (
+                    <button
+                      type="button"
+                      onClick={handleAdminUnflag}
+                      className="flex-1 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      Unflag
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={submitAdminModal}
+                    disabled={
+                      adminResolveUploading ||
+                      (adminModalType === 'resolve' && Boolean(adminResolveFile) && !adminVerifyResult?.verified)
+                    }
+                    className={`flex-1 py-2.5 rounded-xl text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${
+                      adminModalType === 'flag'
+                        ? 'bg-[#D97706] hover:bg-[#B45309]'
+                        : 'bg-[#0284C7] hover:bg-[#0369A1]'
+                    }`}
+                  >
+                    {adminResolveUploading
+                      ? 'Verifying...'
+                      : adminModalType === 'flag'
+                        ? (adminModalTarget?.alreadyFlagged ? 'Update Flag' : 'Flag Complaint')
+                        : 'Confirm'}
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Admin Assign Worker & Dispatch Email Modal */}
+        <AnimatePresence>
+          {isAdmin && assignModalOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+              onClick={() => setAssignModalOpen(false)}
+            >
+              <motion.div
+                initial={{ scale: 0.95, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                onClick={(e) => e.stopPropagation()}
+                className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 overflow-hidden"
+              >
+                <div className="flex items-center space-x-3 mb-4">
+                  <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-800">Assign Worker & Dispatch Email</h3>
+                    <p className="text-xs text-slate-500">Assign on-ground worker and send automatic task details via Nodemailer.</p>
+                  </div>
+                </div>
+
+                <div className="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
+                  <div className="flex justify-between items-center">
+                    <span className="font-bold text-slate-800">
+                      #{formatComplaintId(complaint)}: {complaint.problemType || 'Civic Issue'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">
+                      {complaint.department || getDepartment(complaint.problemType)}
+                    </span>
+                  </div>
+                  <div className="text-slate-500 text-[11px] truncate">
+                    📍 {complaint.location?.address || complaint.locationAddress || 'Location coordinates specified'}
+                  </div>
+                  <div className="flex items-center space-x-3 text-[11px] text-slate-500">
+                    <span>Severity: <strong className="text-slate-700">{normalizeComplaintSeverity(complaint.severity)}</strong></span>
+                    <span>Status: <strong className="text-slate-700">{normalizeComplaintStatus(complaint.status)}</strong></span>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Select Field Worker</label>
+                    {workers.length === 0 ? (
+                      <div className="p-3 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs">
+                        No workers found. Please add field workers first in Admin → Field Workers.
+                      </div>
+                    ) : (
+                      <select
+                        value={selectedWorkerId}
+                        onChange={(e) => {
+                          const wid = e.target.value;
+                          setSelectedWorkerId(wid);
+                          const w = workers.find((item) => (item._id || item.id) === wid);
+                          setAssignWorkerEmail(w?.email || '');
+                        }}
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 bg-white"
+                      >
+                        <option value="">-- Choose Worker to Assign --</option>
+                        {workers.map((w) => {
+                          const wid = w._id || w.id;
+                          return (
+                            <option key={wid} value={wid}>
+                              {w.name} ({w.department}) - {w.city} | {w.email || 'No email'} [{w.status}]
+                            </option>
+                          );
+                        })}
+                      </select>
+                    )}
+                  </div>
+
+                  {selectedWorkerId && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Worker Email (Nodemailer Recipient)</label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="worker@example.com"
+                        value={assignWorkerEmail}
+                        onChange={(e) => setAssignWorkerEmail(e.target.value)}
+                        className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 bg-white"
+                      />
+                    </div>
+                  )}
+
+                  <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-200/70 text-xs space-y-1">
+                    <div className="flex items-center justify-between text-blue-900 font-bold text-[11px]">
+                      <span className="flex items-center gap-1.5">
+                        <Mail className="w-3.5 h-3.5 text-blue-600" />
+                        Live Email Dispatch Preview
+                      </span>
+                      <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-mono">Nodemailer</span>
+                    </div>
+                    <div className="p-2.5 bg-white rounded-lg border border-blue-100 font-mono text-[11px] text-slate-700 leading-relaxed shadow-xs">
+                      Subject: New Task Assigned (#{formatComplaintId(complaint)}): {complaint.problemType || 'Civic Issue'} [{normalizeComplaintSeverity(complaint.severity)}]<br />
+                      Location: {(complaint.location?.address || complaint.locationAddress || 'Field Location').slice(0, 45)}<br />
+                      Includes: Google Maps link + Evidence photo
+                    </div>
+                  </div>
+
+                  <div className="flex space-x-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setAssignModalOpen(false)}
+                      className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!selectedWorkerId || !complaint) return;
+                        const w = workers.find((item) => (item._id || item.id) === selectedWorkerId);
+                        const cleanPhone = String(w?.phone || '').replace(/[^0-9]/g, '').slice(-10);
+                        if (cleanPhone.length !== 10) {
+                          toast.error('No phone number registered for this worker');
+                          return;
+                        }
+                        const msg = `*CIVIC ALERT: New Task Assigned*\n\n` +
+                          `👤 *Worker:* ${w?.name}\n` +
+                          `⚠️ *Issue:* ${complaint.problemType || 'Civic Issue'} (${normalizeComplaintSeverity(complaint.severity)})\n` +
+                          `📍 *Location:* ${complaint.location?.address || complaint.locationAddress || 'See Portal'}\n` +
+                          `🆔 *Task ID:* #${formatComplaintId(complaint)}\n\n` +
+                          `Please inspect and resolve urgently.`;
+                        window.open(`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+                      }}
+                      disabled={!selectedWorkerId || !workers.find((item) => (item._id || item.id) === selectedWorkerId)?.phone}
+                      className="px-3.5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-xs shadow-sm transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center space-x-1"
+                      title="Open in WhatsApp"
+                    >
+                      <span>WhatsApp 💬</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAssignWorkerSubmit}
+                      disabled={!selectedWorkerId || !assignWorkerEmail.trim() || assigningWorker}
+                      className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center space-x-1.5"
+                    >
+                      {assigningWorker ? (
+                        <span>Sending Email...</span>
+                      ) : (
+                        <>
+                          <Mail className="w-3.5 h-3.5" />
+                          <span>Confirm & Email 📧</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>

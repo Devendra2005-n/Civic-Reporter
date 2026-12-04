@@ -14,7 +14,7 @@ const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
 // Helper: upload a Buffer to Cloudinary via stream (no extra packages needed)
-const uploadBufferToCloudinary = (buffer) => {
+export const uploadBufferToCloudinary = (buffer) => {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       { folder: "civic-reporter", resource_type: "image" },

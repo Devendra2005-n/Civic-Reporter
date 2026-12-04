@@ -1,12 +1,25 @@
 import express from "express";
+import multer from "multer";
 import Complaint from "../models/Complaint.js";
 import Notification from "../models/Notification.js";
 import admin from "../config/firebaseAdmin.js";
 import { authMiddleware, adminMiddleware } from "../middleware/auth.js";
 import sendEmail from "../utils/sendEmail.js";
 import { supportedLanguages } from "../data/authorityData.js";
+import { verifyResolutionEvidence } from "../services/resolutionVerifier.js";
+import { uploadBufferToCloudinary } from "./upload.js";
+import {
+  syncComplaintStatusAndEvidence,
+  createComplaintStatusNotification,
+  notifyCitizenResolvedEmail,
+} from "../utils/resolutionHelpers.js";
+import { emitComplaintUpdate } from "../utils/complaintEvents.js";
 
 const router = express.Router();
+const memoryUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 
 const CATEGORY_KEYS = ["potholes", "garbage", "streetlights", "water", "drainage", "public"];
 
@@ -122,7 +135,7 @@ router.get("/stats", async (req, res) => {
     );
 
     for (const c of complaints) {
-      const isResolved = c.status === "Resolved";
+      const isResolved = c.status === "Resolved" || c.status === "RESOLVED";
       if (isResolved) {
         resolvedComplaints += 1;
       } else if (
@@ -131,7 +144,7 @@ router.get("/stats", async (req, res) => {
         c.status === "Assigned"
       ) {
         inProgressComplaints += 1;
-      } else {
+      } else if (c.status !== "Rejected") {
         pendingComplaints += 1;
       }
 
@@ -452,12 +465,16 @@ router.post("/", async (req, res) => {
     }
 
     // ✅ CREATE OBJECT
+    const severityMap = { low: "Low", medium: "Medium", high: "High" };
+    const normalizedSeverity =
+      severityMap[String(severity || "").trim().toLowerCase()] || "Medium";
+
     const complaint = new Complaint({
       imageUrl: imageUrl || "",
       imageHash: imageHash || "",
       imageFingerprint: imageFingerprint || "",
       problemType,
-      severity: severity || "medium",
+      severity: normalizedSeverity,
       description,
       hindiDescription,
       formalLetter,
@@ -489,12 +506,20 @@ router.post("/", async (req, res) => {
 
     const doc = saved.toJSON();
 
-    // Respond immediately to the client so submission is instant and never hangs on SMTP
-    res.status(201).json({
+    const createdPayload = {
       ...doc,
       locationAddress: doc.location?.address || '',
       id: doc._id,
+    };
+
+    emitComplaintUpdate({
+      type: "created",
+      source: "citizen",
+      complaint: createdPayload,
     });
+
+    // Respond immediately to the client so submission is instant and never hangs on SMTP
+    res.status(201).json(createdPayload);
 
     // 🚀 Background notification emails (non-blocking, never delays client response)
     (async () => {
@@ -526,7 +551,7 @@ router.post("/", async (req, res) => {
             `<h3>New Complaint Alert</h3>
             <p>A new complaint has been filed by <b>${safeUserName}</b>.</p>
             <p><b>Type:</b> ${problemType}</p>
-            <p><b>Severity:</b> ${severity || 'medium'}</p>
+            <p><b>Severity:</b> ${normalizedSeverity}</p>
             <p><b>Complaint ID:</b> ${shortId}</p>
             <p>Please log in to the admin panel to review the details.</p>`
           ).catch(e => console.warn("Admin notification email failed (non-critical):", e.message));
@@ -564,15 +589,57 @@ router.patch("/:id/upvote", authMiddleware, async (req, res) => {
 
     const updated = await complaint.save();
     const doc = updated.toJSON();
-
-    res.json({
+    const updatedPayload = {
       ...doc,
       locationAddress: doc.location?.address || '',
       id: doc._id,
+    };
+
+    emitComplaintUpdate({
+      type: "updated",
+      source: "citizen",
+      complaint: updatedPayload,
     });
+
+    res.json(updatedPayload);
   } catch (error) {
     console.error("UPVOTE ERROR:", error);
     res.status(500).json({ message: error.message });
+  }
+});
+
+// 🚀 VERIFY RESOLUTION EVIDENCE (Checks duplicate, AI-generated/screenshot, unrelated scene, and actual resolution)
+router.post("/:id/verify-resolution", authMiddleware, memoryUpload.single("image"), async (req, res) => {
+  try {
+    const complaint = await Complaint.findById(req.params.id);
+    if (!complaint) return res.status(404).json({ message: "Complaint not found" });
+
+    if (!req.file || !req.file.buffer) {
+      return res.status(400).json({ message: "Resolution evidence image file is required" });
+    }
+
+    const result = await verifyResolutionEvidence({
+      complaint,
+      afterBuffer: req.file.buffer,
+    });
+
+    if (!result.verified) {
+      return res.json(result);
+    }
+
+    const uploadRes = await uploadBufferToCloudinary(req.file.buffer);
+    return res.json({
+      ...result,
+      afterImageUrl: uploadRes.secure_url,
+      checkedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("VERIFY RESOLUTION ERROR:", error);
+    return res.status(500).json({
+      verified: false,
+      verdict: "VERIFICATION_ERROR",
+      reason: error.message || "Failed to verify resolution evidence",
+    });
   }
 });
 
@@ -583,185 +650,81 @@ router.patch("/:id", authMiddleware, adminMiddleware, async (req, res) => {
     if (!complaint) return res.status(404).json({ message: "Not found" });
 
     const oldStatus = complaint.status;
-    const { status, verificationStatus, adminRemarks, afterImageUrl, spamStatus, flagReason } = req.body;
+    const {
+      status,
+      verificationStatus,
+      adminRemarks,
+      afterImageUrl,
+      afterImageHash,
+      afterImageFingerprint,
+      resolutionVerification,
+      spamStatus,
+      flagReason,
+    } = req.body;
 
-    if (status) complaint.status = status;
-    if (verificationStatus) complaint.verificationStatus = verificationStatus;
-    if (afterImageUrl !== undefined) complaint.afterImageUrl = afterImageUrl;
-    if (spamStatus) complaint.spamStatus = spamStatus;
-    if (flagReason !== undefined) complaint.flagReason = flagReason;
-
-    if (status && status !== oldStatus) {
-      complaint.timeline.push({
+    const syncResult = syncComplaintStatusAndEvidence(
+      complaint,
+      {
         status,
+        verificationStatus,
+        spamStatus,
+        flagReason,
+        afterImageUrl,
+        afterImageHash,
+        afterImageFingerprint,
+        resolutionVerification,
+      },
+      "Authority"
+    );
+
+    if (syncResult.error) {
+      return res.status(400).json({ message: syncResult.error });
+    }
+
+    const { nextStatus } = syncResult;
+
+    if (nextStatus && nextStatus !== oldStatus) {
+      complaint.timeline.push({
+        status: nextStatus,
         updatedBy: req.user?.name || "Admin",
-        remarks: adminRemarks || `Status updated to ${status}`,
-        timestamp: new Date()
+        remarks: adminRemarks || `Status updated to ${nextStatus}`,
+        timestamp: new Date(),
       });
 
-      if (complaint.userId) {
-        await Notification.create({
-          userId: complaint.userId,
-          message: `Your complaint "${complaint.problemType}" is now ${status}.`,
-          type: 'status_update',
-          complaintId: complaint._id
-        });
-      }
+      await createComplaintStatusNotification(complaint, nextStatus);
 
       // SEND EMAIL NOTIFICATION IF RESOLVED
-      if (status === "Resolved" && complaint.userEmail) {
-        try {
-          const emailHtml = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-              <meta charset="UTF-8">
-              <meta name="viewport" content="width=device-width, initial-scale=1.0">
-              <title>Complaint Resolved</title>
-            </head>
-            <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
-              <table role="presentation" style="width: 100%; border-collapse: collapse;">
-                <tr>
-                  <td align="center" style="padding: 40px 0;">
-                    <table role="presentation" style="width: 600px; border-collapse: collapse; background-color: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                      <!-- Header -->
-                      <tr>
-                        <td style="padding: 30px 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px 12px 0 0; text-align: center;">
-                          <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">✅ Complaint Resolved</h1>
-                        </td>
-                      </tr>
-                      
-                      <!-- Body -->
-                      <tr>
-                        <td style="padding: 40px;">
-                          <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 20px;">
-                            Dear <strong>${complaint.userName}</strong>,
-                          </p>
-                          
-                          <p style="color: #555; font-size: 15px; line-height: 1.6; margin-bottom: 25px;">
-                            We are pleased to inform you that your complaint has been successfully <strong style="color: #22c55e;">RESOLVED</strong>.
-                          </p>
-                          
-                          <!-- Complaint Details Box -->
-                          <table role="presentation" style="width: 100%; background-color: #f8fafc; border-radius: 8px; margin: 25px 0;">
-                            <tr>
-                              <td style="padding: 25px;">
-                                <h3 style="color: #1e293b; margin: 0 0 15px 0; font-size: 18px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">Complaint Details</h3>
-                                
-                                <table role="presentation" style="width: 100%;">
-                                  <tr>
-                                    <td style="padding: 8px 0; color: #64748b; font-size: 14px; width: 120px;">Issue Type:</td>
-                                    <td style="padding: 8px 0; color: #1e293b; font-size: 14px; font-weight: 600;">${complaint.problemType}</td>
-                                  </tr>
-                                  <tr>
-                                    <td style="padding: 8px 0; color: #64748b; font-size: 14px;">Location:</td>
-                                    <td style="padding: 8px 0; color: #1e293b; font-size: 14px;">${complaint.location?.address || 'Not specified'}</td>
-                                  </tr>
-                                  <tr>
-                                    <td style="padding: 8px 0; color: #64748b; font-size: 14px;">Submitted:</td>
-                                    <td style="padding: 8px 0; color: #1e293b; font-size: 14px;">${new Date(complaint.createdAt).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</td>
-                                  </tr>
-                                  <tr>
-                                    <td style="padding: 8px 0; color: #64748b; font-size: 14px;">Resolved:</td>
-                                    <td style="padding: 8px 0; color: #22c55e; font-size: 14px; font-weight: 600;">${new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</td>
-                                  </tr>
-                                </table>
-                              </td>
-                            </tr>
-                          </table>
-                          
-                          ${complaint.afterImageUrl ? `
-                          <!-- Resolution Evidence -->
-                          <table role="presentation" style="width: 100%; margin: 25px 0;">
-                            <tr>
-                              <td style="padding: 0;">
-                                <h3 style="color: #1e293b; margin: 0 0 15px 0; font-size: 16px;">📸 Resolution Evidence</h3>
-                                <table role="presentation" style="width: 100%;">
-                                  <tr>
-                                    ${complaint.imageUrl ? `
-                                    <td style="width: 48%; vertical-align: top; padding-right: 2%;">
-                                      <p style="color: #64748b; font-size: 12px; font-weight: 600; margin: 0 0 8px 0; text-transform: uppercase;">Before (Reported)</p>
-                                      <img src="${complaint.imageUrl}" alt="Before" style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;" />
-                                    </td>
-                                    ` : ''}
-                                    <td style="width: ${complaint.imageUrl ? '48%' : '100%'}; vertical-align: top; ${complaint.imageUrl ? 'padding-left: 2%;' : ''}">
-                                      <p style="color: #22c55e; font-size: 12px; font-weight: 600; margin: 0 0 8px 0; text-transform: uppercase;">✅ After (Resolved)</p>
-                                      <img src="${complaint.afterImageUrl}" alt="After" style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 8px; border: 2px solid #22c55e;" />
-                                    </td>
-                                  </tr>
-                                </table>
-                              </td>
-                            </tr>
-                          </table>
-                          ` : (complaint.imageUrl ? `
-                          <!-- Original Complaint Image -->
-                          <table role="presentation" style="width: 100%; margin: 25px 0;">
-                            <tr>
-                              <td style="padding: 0;">
-                                <p style="color: #64748b; font-size: 12px; font-weight: 600; margin: 0 0 8px 0; text-transform: uppercase;">Reported Issue</p>
-                                <img src="${complaint.imageUrl}" alt="Issue" style="width: 100%; max-height: 250px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;" />
-                              </td>
-                            </tr>
-                          </table>
-                          ` : '')}
-
-                          <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 25px 0;">
-                            Thank you for bringing this issue to our attention. Your active participation helps us build a better community for everyone.
-                          </p>
-                          
-                          <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 25px 0;">
-                            If you have any further concerns, please don't hesitate to reach out.
-                          </p>
-                        </td>
-                      </tr>
-                      
-                      <!-- Footer -->
-                      <tr>
-                        <td style="padding: 30px 40px; background-color: #f8fafc; border-radius: 0 0 12px 12px; text-align: center; border-top: 1px solid #e2e8f0;">
-                          <p style="color: #64748b; font-size: 14px; margin: 0 0 10px 0;">Best regards,</p>
-                          <p style="color: #1e293b; font-size: 16px; font-weight: 600; margin: 0;">Civic Reporter Support Team</p>
-                          <p style="color: #94a3b8; font-size: 12px; margin: 20px 0 0 0;">This is an automated notification. Please do not reply to this email.</p>
-                        </td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
-            </body>
-            </html>
-          `;
-          await sendEmail(
-            complaint.userEmail,
-            "✅ Complaint Resolved Successfully - Civic Reporter",
-            emailHtml,
-            {
-              type: 'resolved',
-              name: complaint.userName,
-              complaintId: complaint._id,
-              problemType: complaint.problemType,
-              location: complaint.location?.address || 'Not specified',
-              submittedDate: new Date(complaint.createdAt).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
-              status: 'Resolved',
-              beforeImage: complaint.imageUrl || '',
-              afterImage: complaint.afterImageUrl || '',
-            }
-          );
-          console.log(`✅ Resolution email sent to ${complaint.userEmail}`);
-        } catch (emailError) {
-          console.error("❌ Failed to send resolution email:", emailError.message);
-          // Don't throw - let the update continue even if email fails
-        }
+      if (nextStatus === "Resolved" || nextStatus === "RESOLVED") {
+        await notifyCitizenResolvedEmail(complaint);
       }
+    } else if (adminRemarks || verificationStatus || spamStatus) {
+      complaint.timeline.push({
+        status: complaint.status,
+        updatedBy: req.user?.name || "Admin",
+        remarks:
+          adminRemarks ||
+          (verificationStatus
+            ? `Verification status updated to ${verificationStatus}`
+            : `Moderation state updated (${spamStatus})`),
+        timestamp: new Date(),
+      });
     }
 
     const updated = await complaint.save();
     const doc = updated.toJSON();
-
-    res.json({
+    const updatedPayload = {
       ...doc,
       locationAddress: doc.location?.address || '',
       id: doc._id,
+    };
+
+    emitComplaintUpdate({
+      type: "updated",
+      source: "admin",
+      complaint: updatedPayload,
     });
+
+    res.json(updatedPayload);
 
   } catch (error) {
     console.error("UPDATE ERROR:", error);
@@ -937,6 +900,11 @@ router.patch("/:id/add-issue", authMiddleware, async (req, res) => {
     });
 
     const updated = await complaint.save();
+    emitComplaintUpdate({
+      type: "updated",
+      source: "citizen",
+      complaint: updated,
+    });
     res.json(updated);
   } catch (error) {
     console.error("ADD ISSUE ERROR:", error);
@@ -955,13 +923,24 @@ router.post("/:id/citizen-resolve", authMiddleware, async (req, res) => {
       return res.status(400).json({ message: "Issue is already marked as resolved." });
     }
 
-    const { proofImageUrl, remarks } = req.body;
+    const { proofImageUrl, afterImageHash, afterImageFingerprint, resolutionVerification, remarks } = req.body;
     if (!proofImageUrl) {
       return res.status(400).json({ message: "Proof image is required to claim resolution." });
+    }
+    if (complaint.imageUrl && proofImageUrl === complaint.imageUrl) {
+      return res.status(400).json({ message: "Resolution proof photo cannot be the same as the original complaint photo." });
     }
 
     complaint.status = "Resolved";
     complaint.afterImageUrl = proofImageUrl;
+    if (afterImageHash) complaint.afterImageHash = afterImageHash;
+    if (afterImageFingerprint) complaint.afterImageFingerprint = afterImageFingerprint;
+    if (resolutionVerification && typeof resolutionVerification === "object") {
+      complaint.resolutionVerification = {
+        ...resolutionVerification,
+        checkedAt: resolutionVerification.checkedAt ? new Date(resolutionVerification.checkedAt) : new Date(),
+      };
+    }
     complaint.resolvedAt = new Date();
     complaint.resolvedByType = "Citizen";
     complaint.resolvedByUserId = req.user.uid;
@@ -977,6 +956,11 @@ router.post("/:id/citizen-resolve", authMiddleware, async (req, res) => {
     });
 
     const updated = await complaint.save();
+    emitComplaintUpdate({
+      type: "updated",
+      source: "citizen",
+      complaint: updated,
+    });
     res.json(updated);
   } catch (error) {
     console.error("CITIZEN RESOLVE ERROR:", error);
@@ -1182,6 +1166,12 @@ router.delete("/:id", authMiddleware, adminMiddleware, async (req, res) => {
   try {
     const deleted = await Complaint.findByIdAndDelete(req.params.id);
     if (!deleted) return res.status(404).json({ message: "Not found" });
+
+    emitComplaintUpdate({
+      type: "deleted",
+      source: "admin",
+      complaintId: req.params.id,
+    });
 
     res.json({ message: "Deleted successfully" });
   } catch (error) {

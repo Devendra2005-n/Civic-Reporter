@@ -1,7 +1,7 @@
 import axios from 'axios';
-import { auth } from '../config/firebase'; // needed to get the token directly in the interceptor
+import { auth, adminAuth } from '../config/firebase'; // needed to get the token directly in the interceptor
 
-const getBaseUrl = () => {
+export const getBaseUrl = () => {
   let url = (import.meta.env.VITE_API_URL || '').trim();
   if (!url) {
     url = (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
@@ -21,14 +21,22 @@ const api = axios.create({
   baseURL: API_BASE_URL, 
 });
 
-// Add interceptor to attach Firebase ID token to every request
+const isAdminApiContext = () => {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname || '';
+  if (path.startsWith('/admin')) return true;
+  return sessionStorage.getItem('civicAdminTab') === '1';
+};
+
+// Add interceptor to attach the active tab's Firebase ID token (Admin or Citizen)
 api.interceptors.request.use(async (config) => {
   try {
-    let currentUser = auth.currentUser;
+    const activeAuth = isAdminApiContext() ? adminAuth : auth;
+    let currentUser = activeAuth.currentUser;
     // If auth state is still restoring on initial page load, wait for it
-    if (!currentUser && typeof auth.authStateReady === 'function') {
-      await auth.authStateReady();
-      currentUser = auth.currentUser;
+    if (!currentUser && typeof activeAuth.authStateReady === 'function') {
+      await activeAuth.authStateReady();
+      currentUser = activeAuth.currentUser;
     }
     if (currentUser) {
       const token = await currentUser.getIdToken();
@@ -117,6 +125,12 @@ export const citizenResolveComplaint = async (id, resolutionData) => {
   return await api.post(`/complaints/${id}/citizen-resolve`, resolutionData);
 };
 
+export const verifyResolutionEvidence = async (id, file) => {
+  const formData = new FormData();
+  formData.append('image', file);
+  return await api.post(`/complaints/${id}/verify-resolution`, formData);
+};
+
 // Send email notification manually (Admin only)
 export const sendComplaintEmail = async (id, emailData) => {
   return await api.post(`/complaints/${id}/send-email`, emailData);
@@ -187,6 +201,10 @@ export const getWorkers = async (params = {}) => {
 
 export const createWorker = async (workerData) => {
   return await api.post('/workers', workerData);
+};
+
+export const updateWorker = async (workerId, workerData) => {
+  return await api.put(`/workers/${workerId}`, workerData);
 };
 
 export const updateWorkerStatus = async (workerId, status) => {

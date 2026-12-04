@@ -1,29 +1,7 @@
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-// Fix gRPC TLS issues for Firebase Admin SDK on local dev (Firestore uses gRPC, not http)
-process.env.GRPC_SSL_CIPHER_SUITES = 'HIGH+ECDSA:HIGH+RSA:HIGH+DSS';
-
-import path from "path";
-import { fileURLToPath } from "url";
-import dotenv from "dotenv";
-import dns from "dns";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-dotenv.config({ path: path.resolve(__dirname, ".env") });
-dotenv.config();
-
-// Guard DNS override so it doesn't break container internal networking on cloud hosts
-try {
-  if (process.env.NODE_ENV !== "production") {
-    dns.setServers(["1.1.1.1", "8.8.8.8"]);
-  }
-} catch (e) {
-  console.warn("DNS override skipped:", e.message);
-}
-
+import "./config/bootstrap.js";
 import express from "express";
 import cors from "cors";
-import connectDB from "./config/db.js";
+import connectDB, { ensureDBConnection } from "./config/db.js";
 import complaintRoutes from "./routes/complaint.js";
 import uploadRoutes from "./routes/upload.js";
 import aiRoutes from "./routes/ai.js";
@@ -34,6 +12,7 @@ import otpRoutes from "./routes/otp.js";
 import locationRoutes from "./routes/location.js";
 import duplicateRoutes from "./routes/duplicate.js";
 import workerRoutes from "./routes/workers.js";
+import { registerComplaintSseClient } from "./utils/complaintEvents.js";
 
 console.log("Starting server...");
 
@@ -62,23 +41,40 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
+const requireDatabase = async (req, res, next) => {
+  const ready = await ensureDBConnection();
+  if (!ready) {
+    return res.status(503).json({
+      message: "Database temporarily unavailable. Reconnecting to MongoDB, please retry in a few seconds.",
+    });
+  }
+  next();
+};
+
+app.get(["/api/events/complaints", "/events/complaints"], registerComplaintSseClient);
+
 // Mount routes on both /api/<path> and /<path> for full client compatibility
 const routes = [
-  { path: "ai", handler: aiRoutes },
-  { path: "complaints", handler: complaintRoutes },
-  { path: "upload", handler: uploadRoutes },
-  { path: "authority", handler: authorityRoutes },
-  { path: "users", handler: userRoutes },
-  { path: "notifications", handler: notificationRoutes },
-  { path: "otp", handler: otpRoutes },
-  { path: "location", handler: locationRoutes },
-  { path: "duplicates", handler: duplicateRoutes },
-  { path: "workers", handler: workerRoutes },
+  { path: "ai", handler: aiRoutes, needsDb: false },
+  { path: "complaints", handler: complaintRoutes, needsDb: true },
+  { path: "upload", handler: uploadRoutes, needsDb: false },
+  { path: "authority", handler: authorityRoutes, needsDb: true },
+  { path: "users", handler: userRoutes, needsDb: false },
+  { path: "notifications", handler: notificationRoutes, needsDb: true },
+  { path: "otp", handler: otpRoutes, needsDb: false },
+  { path: "location", handler: locationRoutes, needsDb: false },
+  { path: "duplicates", handler: duplicateRoutes, needsDb: true },
+  { path: "workers", handler: workerRoutes, needsDb: true },
 ];
 
-routes.forEach(({ path, handler }) => {
-  app.use(`/api/${path}`, handler);
-  app.use(`/${path}`, handler);
+routes.forEach(({ path, handler, needsDb }) => {
+  if (needsDb) {
+    app.use(`/api/${path}`, requireDatabase, handler);
+    app.use(`/${path}`, requireDatabase, handler);
+  } else {
+    app.use(`/api/${path}`, handler);
+    app.use(`/${path}`, handler);
+  }
 });
 
 app.get("/", (req, res) => {

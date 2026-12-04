@@ -7,6 +7,7 @@ import { GoogleMap, InfoWindowF } from '@react-google-maps/api';
 import { useSharedGoogleMaps, getComplaintCoords, getHotspotCluster, focusMapOnHotspot } from '../config/googleMaps';
 import AdvancedMarker from '../components/AdvancedMarker';
 import { getComplaints, editComplaint, deleteComplaint } from '../services/api';
+import { useComplaintLiveSync, mergeComplaintInList } from '../hooks/useComplaintLiveSync';
 import ComplaintCard from '../components/ComplaintCard';
 import EditComplaintModal from '../components/EditComplaintModal';
 import { formatComplaintId, matchesComplaintSearch } from '../utils/formatters';
@@ -104,19 +105,28 @@ const Dashboard = () => {
 
   const { isLoaded, loadError } = useSharedGoogleMaps();
 
-  useEffect(() => {
-    const fetchComplaints = async () => {
-      try {
-        const res = await getComplaints();
-        setComplaints(Array.isArray(res.data) ? res.data : []);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchComplaints();
+  const fetchComplaints = useCallback(async () => {
+    try {
+      const res = await getComplaints();
+      setComplaints(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchComplaints();
+  }, [fetchComplaints]);
+
+  useComplaintLiveSync({
+    enabled: true,
+    onEvent: (payload) => {
+      setComplaints((prev) => mergeComplaintInList(prev, payload));
+    },
+    onFocusRefresh: fetchComplaints,
+  });
 
   // Check if a complaint belongs to the currently logged in user
   const isComplaintOwned = (c) => {

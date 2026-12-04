@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Camera, Home, Map, Activity, ShieldAlert, LogIn, LogOut, User, Menu, X, Shield, User as UserIcon, Bell, Check, Globe, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
@@ -8,7 +8,12 @@ import { getNotifications, markNotificationAsRead } from '../services/api';
 import toast from 'react-hot-toast';
 
 const Navbar = () => {
-  const { user, userData, isAdmin, logout } = useAuth();
+  const { user, userData, adminUser, adminData, isAdmin, logout, adminLogout } = useAuth();
+  const location = useLocation();
+  const isWorkerRoute = location.pathname.startsWith('/worker');
+  const showAdminNav = !isWorkerRoute && isAdmin;
+  const activeUser = isWorkerRoute ? null : (showAdminNav ? adminUser : user);
+  const activeUserData = isWorkerRoute ? null : (showAdminNav ? adminData : userData);
   const { currentLang, changeLanguage, activeLanguage, languages, t } = useLanguage();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -19,12 +24,12 @@ const Navbar = () => {
   const langMenuRef = useRef(null);
 
   useEffect(() => {
-    if (user) {
+    if (user && !isAdmin) {
       fetchNotifications();
       const interval = setInterval(fetchNotifications, 30000);
       return () => clearInterval(interval);
     }
-  }, [user]);
+  }, [user, isAdmin]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -65,9 +70,15 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     try {
-      await logout();
-      toast.success('Logged out successfully');
-      navigate('/');
+      if (isAdmin) {
+        await adminLogout();
+        toast.success('Admin logged out successfully');
+        navigate('/login');
+      } else {
+        await logout();
+        toast.success('Logged out successfully');
+        navigate('/');
+      }
     } catch (err) {
       console.error(err);
     }
@@ -107,14 +118,14 @@ const Navbar = () => {
             <span>{t('nav_home')}</span>
           </NavLink>
 
-          {user && (
+          {activeUser && !isAdmin && (
             <NavLink to="/dashboard" className={navLinkClass}>
               <Map className="w-4 h-4" />
               <span>{t('nav_dashboard')}</span>
             </NavLink>
           )}
 
-          {isAdmin && (
+          {showAdminNav && (
             <>
               <div className="w-px h-5 bg-[#E5E7EB] mx-1" />
               <NavLink
@@ -133,7 +144,7 @@ const Navbar = () => {
             </>
           )}
 
-          {user && !isAdmin && (
+          {activeUser && !showAdminNav && (
             <NavLink
               to="/submit"
               onClick={(e) => {
@@ -211,10 +222,11 @@ const Navbar = () => {
             </AnimatePresence>
           </div>
 
-          {user ? (
+          {activeUser ? (
             <div className="flex items-center space-x-2">
               {/* Notification Bell */}
-              <div className="relative" ref={dropdownRef}>
+              {!isAdmin && (
+                <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setShowNotifications(!showNotifications)}
                   className="p-2 rounded-lg text-[#6B7280] hover:text-[#0F172A] hover:bg-[#F3F4F6] transition-colors relative cursor-pointer"
@@ -269,18 +281,19 @@ const Navbar = () => {
                   )}
                 </AnimatePresence>
               </div>
+              )}
 
               {/* User Avatar & Name */}
               <button 
-                onClick={() => navigate('/dashboard')}
+                onClick={() => navigate(isAdmin ? '/admin' : '/dashboard')}
                 className="flex items-center space-x-2 px-2.5 py-1.5 rounded-lg text-[#334155] hover:bg-[#F3F4F6] transition-colors cursor-pointer"
-                title="Go to Dashboard"
+                title={isAdmin ? 'Go to Admin Panel' : 'Go to Dashboard'}
               >
                 <div className="w-7 h-7 bg-[#E0F2FE] border border-[#BAE6FD] text-[#0369A1] rounded-full flex items-center justify-center text-xs font-bold">
-                  {(userData?.name || 'U').charAt(0).toUpperCase()}
+                  {(activeUserData?.name || (isAdmin ? 'A' : 'U')).charAt(0).toUpperCase()}
                 </div>
                 <span className="font-medium text-sm text-[#0F172A] max-w-[120px] truncate">
-                  {userData?.name || 'User'}
+                  {activeUserData?.name || (isAdmin ? 'Admin' : 'User')}
                 </span>
               </button>
 
@@ -365,12 +378,12 @@ const Navbar = () => {
             <NavLink to="/" end className={navLinkClass} onClick={closeMobile}>
               <Home className="w-4 h-4" /><span>{t('nav_home')}</span>
             </NavLink>
-            {user && (
+            {activeUser && !isAdmin && (
               <NavLink to="/dashboard" className={navLinkClass} onClick={closeMobile}>
                 <Map className="w-4 h-4" /><span>{t('nav_dashboard')}</span>
               </NavLink>
             )}
-            {user && !isAdmin && (
+            {activeUser && !showAdminNav && (
               <NavLink 
                 to="/submit" 
                 className="flex items-center space-x-1.5 px-3.5 py-2 rounded-lg bg-[#0284C7] text-white font-semibold text-sm shadow-xs"
@@ -386,26 +399,26 @@ const Navbar = () => {
               </NavLink>
             )}
 
-            {isAdmin && (
+            {showAdminNav && (
               <NavLink to="/admin" className={navLinkClass} onClick={closeMobile}>
                 <ShieldAlert className="w-4 h-4" /><span>{t('nav_admin')}</span>
               </NavLink>
             )}
 
             <div className="border-t border-[#E5E7EB] pt-3 mt-2">
-              {user ? (
+              {activeUser ? (
                 <div className="space-y-2">
                   <div className="flex items-center space-x-2.5 px-2 py-1 text-[#334155]">
                     <div className="w-8 h-8 bg-[#E0F2FE] border border-[#BAE6FD] text-[#0369A1] rounded-full flex items-center justify-center text-xs font-bold">
-                      {(userData?.name || 'U').charAt(0).toUpperCase()}
+                      {(activeUserData?.name || (isAdmin ? 'A' : 'U')).charAt(0).toUpperCase()}
                     </div>
                     <div className="flex flex-col text-left">
-                      <span className="font-semibold text-[#0F172A] text-sm leading-tight">{userData?.name || 'User'}</span>
+                      <span className="font-semibold text-[#0F172A] text-sm leading-tight">{activeUserData?.name || (isAdmin ? 'Admin' : 'User')}</span>
                       <span className={`text-[11px] font-medium flex items-center space-x-1 ${
-                        userData?.role === 'admin' ? 'text-rose-600' : 'text-emerald-600'
+                        isAdmin ? 'text-rose-600' : 'text-emerald-600'
                       }`}>
-                        {userData?.role === 'admin' ? <Shield className="w-3 h-3" /> : <UserIcon className="w-3 h-3" />}
-                        <span>{userData?.role === 'admin' ? t('nav_admin') : t('nav_citizen')}</span>
+                        {isAdmin ? <Shield className="w-3 h-3" /> : <UserIcon className="w-3 h-3" />}
+                        <span>{isAdmin ? t('nav_admin') : t('nav_citizen')}</span>
                       </span>
                     </div>
                   </div>

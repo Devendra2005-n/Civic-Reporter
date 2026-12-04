@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import StatusTracker from './StatusTracker';
 import { useLanguage } from '../context/LanguageContext';
 import { formatComplaintId } from '../utils/formatters';
+import { normalizeComplaintStatus } from '../utils/complaintConstants';
 import { copyToClipboard } from '../utils/clipboard';
 
 const categoryColors = {
@@ -22,6 +23,16 @@ const statusConfig = {
     label: 'Submitted',
     badge: 'bg-[#EFF6FF] text-[#0284C7] border-[#BAE6FD]',
     dot: 'bg-[#0284C7]',
+  },
+  'Approved': { 
+    label: 'Approved',
+    badge: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+    dot: 'bg-[#059669]',
+  },
+  'Assigned': { 
+    label: 'Assigned',
+    badge: 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]',
+    dot: 'bg-[#4F46E5]',
   },
   'Submitted': { 
     label: 'Submitted',
@@ -90,13 +101,20 @@ const ComplaintCard = ({ complaint, onAddIssue, onEdit, onDelete, onDownloadPDF,
       ? `${complaint.location[0]?.toFixed?.(2) || '—'}, ${complaint.location[1]?.toFixed?.(2) || '—'}`
       : 'Location details available');
 
-  const activeStatus = statusConfig[complaint.status] || statusConfig['Pending'];
+  const normalizedStatus = normalizeComplaintStatus(complaint.status);
+  const activeStatus = statusConfig[normalizedStatus] || statusConfig[complaint.status] || statusConfig['Pending'];
   const pTypeKey = (complaint.problemType || '').toLowerCase();
   const categoryInfo = categoryColors[pTypeKey] || { label: complaint.problemType || 'Issue', color: 'text-sky-700 bg-sky-50 border-sky-200' };
   const localizedCategoryLabel = categoryLabels[pTypeKey] || complaint.problemType || 'Civic Issue';
-  const localizedStatusLabel = complaint.status === 'Resolved' 
+  const localizedStatusLabel = normalizedStatus === 'Resolved' 
     ? t('card_status_resolved', 'Resolved') 
-    : complaint.status === 'In Progress' 
+    : normalizedStatus === 'Approved'
+    ? t('card_status_approved', 'Approved')
+    : normalizedStatus === 'Assigned'
+    ? t('card_status_assigned', 'Assigned')
+    : normalizedStatus === 'Rejected'
+    ? t('card_status_rejected', 'Rejected')
+    : normalizedStatus === 'In Progress' 
     ? t('card_status_progress', 'In Progress') 
     : complaint.status === 'Under Review' 
     ? t('card_status_review', 'Under Review') 

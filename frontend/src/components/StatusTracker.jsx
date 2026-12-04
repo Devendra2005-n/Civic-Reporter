@@ -1,5 +1,6 @@
-import { CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, Clock, AlertTriangle, XCircle } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { normalizeComplaintStatus } from '../utils/complaintConstants';
 
 const steps = [
   { key: 'Pending', labelKey: 'track_submitted', defaultLabel: 'Submitted', icon: AlertTriangle, activeColor: 'text-[#0284C7]', activeBg: 'bg-[#EFF6FF]', activeBorder: 'border-[#BAE6FD]' },
@@ -7,11 +8,26 @@ const steps = [
   { key: 'Resolved', labelKey: 'track_resolved', defaultLabel: 'Resolved', icon: CheckCircle2, activeColor: 'text-[#16A34A]', activeBg: 'bg-[#F0FDF4]', activeBorder: 'border-[#BBF7D0]' },
 ];
 
-const statusIndex = { 'Pending': 0, 'In Progress': 1, 'Resolved': 2 };
+const statusIndex = { 'Pending': 0, 'Approved': 0, 'Assigned': 1, 'In Progress': 1, 'Resolved': 2, 'Rejected': 0 };
 
 const StatusTracker = ({ status = 'Pending', compact = false }) => {
   const { t } = useLanguage();
-  const currentIdx = statusIndex[status] ?? 0;
+  const normalizedStatus = normalizeComplaintStatus(status);
+  const currentIdx = statusIndex[normalizedStatus] ?? 0;
+
+  if (!compact && normalizedStatus === 'Rejected') {
+    return (
+      <div className="flex items-center gap-3 p-3 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-[#BE123C]">
+        <div className="w-8 h-8 rounded-full bg-white border border-[#FECDD3] flex items-center justify-center shrink-0">
+          <XCircle className="w-4 h-4 text-[#E11D48]" />
+        </div>
+        <div>
+          <p className="text-xs font-bold">Complaint Rejected</p>
+          <p className="text-[11px] text-[#9F1239]">This report was rejected during administrative moderation.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (compact) {
     return (
@@ -74,7 +90,9 @@ const StatusTracker = ({ status = 'Pending', compact = false }) => {
                   isCurrent ? 'text-[#0F172A] font-semibold' : isActive ? 'text-[#475569]' : 'text-[#94A3B8]'
                 }`}
               >
-                {t(step.labelKey, step.defaultLabel)}
+                {idx === 0 && normalizedStatus === 'Approved'
+                  ? 'Approved'
+                  : t(step.labelKey, step.defaultLabel)}
               </span>
             </div>
             {idx < steps.length - 1 && (

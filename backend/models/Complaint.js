@@ -23,6 +23,32 @@ const complaintSchema = new mongoose.Schema({
     type: String,
   },
 
+  afterImageHash: {
+    type: String,
+    default: "",
+    index: true,
+  },
+
+  afterImageFingerprint: {
+    type: String,
+    default: "",
+    index: true,
+  },
+
+  resolutionVerification: {
+    verified: { type: Boolean, default: false },
+    verdict: { type: String, default: "" },
+    summary: { type: String, default: "" },
+    checks: {
+      isNotDuplicate: { type: Boolean, default: true },
+      isAuthenticPhoto: { type: Boolean, default: true },
+      isRelevantScene: { type: Boolean, default: true },
+      isIssueResolved: { type: Boolean, default: true },
+    },
+    metrics: { type: mongoose.Schema.Types.Mixed, default: {} },
+    checkedAt: { type: Date },
+  },
+
   problemType: {
     type: String,
     default: "Other",
@@ -112,7 +138,7 @@ const complaintSchema = new mongoose.Schema({
 
   status: {
     type: String,
-    enum: ["Pending", "In Progress", "Resolved", "OPEN", "IN_PROGRESS", "ESCALATED", "Assigned"],
+    enum: ["Pending", "Approved", "In Progress", "Resolved", "Rejected", "OPEN", "IN_PROGRESS", "ESCALATED", "Assigned"],
     default: "OPEN"
   },
   assignedWorker: {

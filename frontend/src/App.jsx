@@ -15,6 +15,7 @@ import Signup from './pages/Signup';
 import AuthorityLogin from './pages/authority/Login';
 import AuthorityDashboard from './pages/authority/Dashboard';
 import AuthorityComplaintDetail from './pages/authority/ComplaintDetail';
+import WorkerDashboard from './pages/worker/Dashboard';
 // FAB removed — report buttons already exist in Navbar and Dashboard
 import SmoothScroll from './components/SmoothScroll';
 
@@ -51,6 +52,7 @@ const AppRoutes = () => {
           path="/my-complaints"
           element={<Navigate to="/dashboard?tab=my" replace />}
         />
+        <Route path="/admin/login" element={<Navigate to="/login" replace />} />
         <Route
           path="/admin"
           element={
@@ -63,6 +65,9 @@ const AppRoutes = () => {
         <Route path="/authority/dashboard" element={<AuthorityDashboard />} />
         <Route path="/authority/complaint/:id" element={<AuthorityComplaintDetail />} />
         <Route path="/authority/complaints/:id" element={<AuthorityComplaintDetail />} />
+        <Route path="/worker" element={<Navigate to="/worker/dashboard" replace />} />
+        <Route path="/worker/login" element={<Navigate to="/login" replace />} />
+        <Route path="/worker/dashboard" element={<WorkerDashboard />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </ErrorBoundary>

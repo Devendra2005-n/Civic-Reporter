@@ -29,6 +29,7 @@ export const matchesComplaintSearch = (complaint, query, { includeEmail = false 
   const department = String(complaint.department || '').toLowerCase();
   const address = String(complaint.locationAddress || complaint.location?.address || '').toLowerCase();
   const userName = String(complaint.userName || '').toLowerCase();
+  const assignedWorkerName = String(complaint.assignedWorkerName || '').toLowerCase();
   const userEmail = includeEmail ? String(complaint.userEmail || '').toLowerCase() : '';
 
   return (
@@ -40,6 +41,7 @@ export const matchesComplaintSearch = (complaint, query, { includeEmail = false 
     department.includes(cleanQuery) ||
     address.includes(cleanQuery) ||
     userName.includes(cleanQuery) ||
+    assignedWorkerName.includes(cleanQuery) ||
     (includeEmail && userEmail.includes(cleanQuery))
   );
 };
