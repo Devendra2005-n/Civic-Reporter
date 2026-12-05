@@ -1575,3 +1575,339 @@ The frontend plays a central role in delivering a reliable, intuitive, and profe
 **Civic Reporter — Report Smarter. Resolve Faster. Build Better Communities.**
 
 
+16.1 Introduction
+The Admin Dashboard is one of the most important modules of the Civic Reporter application. It provides a centralized platform for municipal authorities and administrators to manage, monitor, verify, and resolve civic complaints submitted by citizens.
+
+The main purpose of the Admin Dashboard is to make municipal complaint management faster, more transparent, organized, and efficient through Artificial Intelligence (AI), geospatial technology, and automated complaint tracking.
+
+In traditional complaint management systems, citizens often face difficulties tracking their complaints. Municipal authorities may also struggle to identify high-priority problems, assign complaints to the correct departments, and monitor the progress of ongoing work.
+
+Civic Reporter addresses these challenges by providing an intelligent administrative dashboard where administrators can view all submitted complaints, analyze their severity, assign them to appropriate departments, and monitor their resolution status.
+
+The dashboard acts as a communication bridge between citizens and municipal authorities.
+16.2 Main Objectives of the Admin Dashboard
+The primary objectives are:
+1. Centralized Complaint Management: Display all citizen complaints in one place.
+2. Complaint Verification: Verify whether submitted complaints contain valid information and images.
+3. AI-Based Prioritization: Identify high-severity civic issues using AI analysis.
+4. Department Assignment: Assign complaints to the appropriate municipal departments.
+5. Live Complaint Monitoring: Track complaints from submission to resolution.
+6. Geographical Monitoring: Identify complaint locations using GPS coordinates and map integration.
+7. Performance Monitoring: Monitor municipal department performance.
+8. Transparency: Provide administrators with clear information about complaint progress.
+9. Automated Status Updates: Maintain updated complaint statuses.
+10. Data Analytics: Generate reports about civic issues and complaint resolution.
+16.3 Admin Dashboard Interface
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+16
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+The Admin Dashboard can contain the following sections:
+Section	Description
+Overview	Displays overall complaint statistics
+All Complaints	Lists all citizen complaints
+Pending Complaints	Shows complaints awaiting action
+In Progress	Displays ongoing municipal work
+Resolved	Displays completed complaints
+High Priority	Shows critical civic issues
+Live Map	Displays complaint locations
+Departments	Manages municipal departments
+Analytics	Displays complaint statistics
+User Management	Manages citizen and administrator accounts
+
+16.4 Dashboard Overview and Statistics
+The overview section provides a quick summary of the complete civic reporting system.
+
+It displays important statistics through dashboard cards.
+
+Example:
+1,250
+Total Complaints
+
+
+320
+Pending Complaints
+
+
+180
+In Progress
+
+
+750
+Resolved Complaints
+
+
+
+Illustrative dashboard statistics, not actual Civic Reporter production data.These statistics help administrators understand the current condition of civic complaint management without manually checking individual records.
+16.5 All Complaints Management
+The All Complaints section displays every complaint registered by citizens.
+
+Each complaint record can contain:
+- Complaint ID
+- Citizen name
+- Complaint title
+- Civic issue category
+- Description
+- Uploaded image
+- GPS location
+- Submission date
+- AI-detected severity
+- Assigned department
+- Current complaint status
+Administrators can search, filter, sort, and inspect complaint records.
+
+For example, if a citizen reports a pothole on a public road, the administrator can open the complaint and examine its image, location, description, and AI-generated severity assessment.
+16.6 Complaint Verification System
+Complaint verification helps prevent incorrect, incomplete, irrelevant, or duplicate reports from entering the municipal workflow.
+
+The administrator can examine:
+1. Whether the uploaded image is relevant.
+2. Whether the complaint description matches the reported issue.
+3. Whether the GPS location is available.
+4. Whether the complaint contains sufficient information.
+5. Whether a similar complaint already exists.
+After verification, the administrator can accept the complaint, request additional information, flag it for review, or reject it with a reason.
+
+This process improves the reliability of the complaint database.
+16.7 AI-Based Severity Prioritization
+One of the important features of Civic Reporter is AI-based severity analysis.
+
+When a citizen uploads an image, the AI integration analyzes the available visual and textual information to identify the type and possible seriousness of the civic issue.
+
+For example:
+Civic Issue	Example Severity
+Small road crack	Low
+Medium pothole	Medium
+Large dangerous pothole	High
+Exposed electrical wire	Critical
+Overflowing garbage	Medium/High
+Major water leakage	High
+
+The AI system can classify complaints into four priority levels:
+- Low: Minor civic issues that require normal attention.
+- Medium: Issues that should be addressed within a reasonable period.
+- High: Significant issues requiring faster municipal action.
+- Critical: Potentially dangerous issues requiring urgent human review and response.
+The administrator can review and override AI-generated classifications.
+
+Importantly, AI severity classification is a decision-support feature, not a replacement for municipal inspection.
+16.8 Municipal Department Assignment
+After verification, administrators can assign complaints to the relevant municipal departments.
+
+For example:
+Complaint Type	Assigned Department
+Potholes	Road Maintenance
+Broken Streetlights	Electrical Department
+Garbage Accumulation	Sanitation Department
+Water Leakage	Water Supply Department
+Drainage Problems	Drainage Department
+Damaged Public Property	Public Works Department
+
+The department assignment process ensures that complaints reach the appropriate authorities.
+
+Administrators can also change department assignments when a complaint has been incorrectly categorized.
+16.9 Complaint Status Management
+Civic Reporter provides a structured complaint lifecycle.
+1. Submitted
+   
+   Citizen successfully registers a civic complaint.
+2. Under Review
+   
+   Administrator checks the complaint details.
+3. Verified
+   
+   Complaint is accepted for further action.
+4. Assigned
+   
+   Complaint is assigned to the relevant department.
+5. In Progress
+   
+   Municipal workers begin resolving the issue.
+6. Resolved
+   
+   The responsible department completes the work.
+7. Closed
+   
+   Complaint is formally closed after verification.
+
+Administrators can update the status based on actual progress. Citizens can view the updated status through their dashboard.
+16.10 Live Geospatial Complaint Monitoring
+
+
+
+
+
+
+
+
+esri.com
+
+
+The Live Map module provides geographical visualization of reported civic issues.
+
+It uses GPS coordinates associated with complaints to display their locations on an interactive map.
+
+Important capabilities include:
+- Displaying complaint locations.
+- Identifying areas with multiple civic problems.
+- Filtering complaints by issue category.
+- Viewing complaint severity through map markers.
+- Identifying nearby reported issues.
+- Monitoring geographically concentrated problems.
+For example, if several citizens report potholes in the same area, administrators can identify the affected road section and coordinate maintenance work.
+
+This feature helps municipal authorities understand not only individual complaints but also larger geographical patterns.
+16.11 Department Performance Monitoring
+The Admin Dashboard can monitor the performance of individual municipal departments.
+
+Important performance indicators include:
+- Total complaints assigned.
+- Number of complaints resolved.
+- Number of pending complaints.
+- Average resolution time.
+- Overdue complaints.
+- Department-wise resolution percentage.
+For example, administrators can compare the Road Maintenance Department and Sanitation Department to understand their complaint-handling performance.
+
+These indicators help identify departments that require additional resources or administrative attention.
+16.12 SLA Tracking and Automated Escalation
+SLA stands for Service Level Agreement.
+
+In Civic Reporter, SLA tracking can be used to monitor the expected time for resolving different types of civic complaints.
+
+For example:
+Priority	Illustrative Target
+Low	7 days
+Medium	4 days
+High	24 hours
+Critical	2 hours
+
+These are proposed example targets, not official municipal service commitments.
+
+The system can calculate the time elapsed since complaint submission and compare it with the configured deadline.
+
+If a complaint exceeds its deadline, the system can:
+1. Mark the complaint as overdue.
+2. Notify the responsible department.
+3. Alert the administrator.
+4. Escalate the complaint to a senior authority.
+5. Record the escalation history.
+This feature helps prevent complaints from remaining unattended for long periods.
+16.13 Notification Management
+The Admin Dashboard can generate notifications for important events.
+
+Examples include:
+- New complaint received.
+- High-severity issue detected.
+- Complaint awaiting verification.
+- Department assignment completed.
+- Complaint deadline approaching.
+- SLA deadline exceeded.
+- Complaint marked as resolved.
+- Citizen submits additional information.
+Notifications can be displayed inside the dashboard and optionally delivered through email or other configured communication services.
+16.14 User Management
+The User Management section allows administrators to manage registered users.
+
+Possible operations include:
+- Viewing registered citizens.
+- Viewing municipal staff accounts.
+- Managing administrator roles.
+- Activating or deactivating accounts.
+- Reviewing reported misuse.
+- Managing permissions.
+Role-based access control ensures that different users have different levels of access.
+
+For example:
+Role	Permissions
+Super Admin	Complete system management
+Admin	Complaint and department management
+Department Officer	Assigned department complaints
+Municipal Worker	Assigned work updates
+Citizen	Own complaint tracking
+
+Sensitive administrative actions should be restricted to authorized users.
+16.15 Complaint Analytics and Reports
+The analytics section helps administrators understand civic problems using historical and current complaint data.
+
+The system can generate reports based on:
+- Daily complaint submissions.
+- Weekly complaint statistics.
+- Monthly complaint statistics.
+- Issue category distribution.
+- Area-wise civic problems.
+- Department-wise performance.
+- Severity distribution.
+- Resolution rates.
+- Average resolution time.
+Example of complaint category distribution:
+
+
+Drainage
+
+Garbage
+
+Other
+
+Road Issues
+
+Streetlights
+
+Water Leakage
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Illustrative analytics data for demonstrating the dashboard.These reports can help municipal authorities identify recurring civic problems and make better infrastructure and resource-allocation decisions.
+16.16 Technology Used in the Admin Dashboard
+The Admin Dashboard can be developed using the following technologies:
+Technology	Purpose
+React.js	Frontend development
+JavaScript	Application functionality
+Tailwind CSS	Dashboard styling
+Lucide React	Icons
