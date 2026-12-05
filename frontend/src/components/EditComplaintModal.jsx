@@ -12,6 +12,7 @@ import {
   Sparkles,
   AlertCircle,
   User,
+  Clock,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { detectAuthority, translateLetter } from '../services/api';
@@ -20,6 +21,9 @@ import {
   LANGUAGES,
   AUTHORITY_TYPES,
   SEVERITY_LEVELS,
+  TIMELINE_OPTIONS,
+  getTimelineForSeverity,
+  resolveComplaintTimeline,
   syncLetterWithDetails,
 } from '../utils/complaintConstants';
 
@@ -30,25 +34,31 @@ const normalizeSeverity = (value) => {
   return 'Medium';
 };
 
-const buildInitialFormState = (complaint) => ({
-  problemType: complaint?.problemType || '',
-  severity: normalizeSeverity(complaint?.severity),
-  department: complaint?.department || getDepartment(complaint?.problemType || ''),
-  description: complaint?.description || '',
-  authorityType: complaint?.authorityType || 'municipal_corporation',
-  authorityBody: complaint?.authorityBody || '',
-  userName: complaint?.userName || '',
-  locationAddress: complaint?.locationAddress || complaint?.location?.address || '',
-  lat: complaint?.location?.lat != null ? String(complaint.location.lat) : '',
-  lng: complaint?.location?.lng != null ? String(complaint.location.lng) : '',
-  area: complaint?.area || '',
-  city: complaint?.city || '',
-  district: complaint?.district || '',
-  state: complaint?.state || '',
-  formalLetter: complaint?.formalLetter || '',
-  translatedLanguage: complaint?.translatedLanguage || 'en',
-  translatedLetter: complaint?.translatedLetter || '',
-});
+const buildInitialFormState = (complaint) => {
+  const sev = normalizeSeverity(complaint?.severity);
+  const resolvedTimeline = resolveComplaintTimeline({ ...complaint, severity: sev });
+  return {
+    problemType: complaint?.problemType || '',
+    severity: sev,
+    timelineDurationHours: resolvedTimeline.hours,
+    timelineLabel: resolvedTimeline.label,
+    department: complaint?.department || getDepartment(complaint?.problemType || ''),
+    description: complaint?.description || '',
+    authorityType: complaint?.authorityType || 'municipal_corporation',
+    authorityBody: complaint?.authorityBody || '',
+    userName: complaint?.userName || '',
+    locationAddress: complaint?.locationAddress || complaint?.location?.address || '',
+    lat: complaint?.location?.lat != null ? String(complaint.location.lat) : '',
+    lng: complaint?.location?.lng != null ? String(complaint.location.lng) : '',
+    area: complaint?.area || '',
+    city: complaint?.city || '',
+    district: complaint?.district || '',
+    state: complaint?.state || '',
+    formalLetter: complaint?.formalLetter || '',
+    translatedLanguage: complaint?.translatedLanguage || 'en',
+    translatedLetter: complaint?.translatedLetter || '',
+  };
+};
 
 const EditComplaintModal = ({ complaint, isSubmitting = false, onClose, onSave }) => {
   const dialogRef = useRef(null);
@@ -243,6 +253,8 @@ const EditComplaintModal = ({ complaint, isSubmitting = false, onClose, onSave }
     const payload = {
       problemType: formData.problemType.trim(),
       severity: formData.severity,
+      timelineDurationHours: Number(formData.timelineDurationHours) || getTimelineForSeverity(formData.severity).hours,
+      timelineLabel: formData.timelineLabel || getTimelineForSeverity(formData.severity).label,
       department: formData.department.trim() || 'General Municipal Department',
       description: formData.description.trim(),
       authorityType: formData.authorityType,
@@ -456,7 +468,15 @@ const EditComplaintModal = ({ complaint, isSubmitting = false, onClose, onSave }
                         name="severity"
                         value={value}
                         checked={checked}
-                        onChange={() => updateField('severity', value)}
+                        onChange={() => {
+                          const spec = getTimelineForSeverity(value);
+                          setFormData((prev) => ({
+                            ...prev,
+                            severity: value,
+                            timelineDurationHours: spec.hours,
+                            timelineLabel: spec.label,
+                          }));
+                        }}
                         className="accent-[#0284C7] w-3.5 h-3.5 cursor-pointer"
                       />
                       <span>
@@ -466,6 +486,42 @@ const EditComplaintModal = ({ complaint, isSubmitting = false, onClose, onSave }
                   );
                 })}
               </div>
+            </div>
+
+            {/* Resolution Timeline Option */}
+            <div className="p-3.5 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF]/60 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor={`${baseId}-timeline`}
+                  className="text-xs font-semibold text-[#0F172A] flex items-center gap-1.5"
+                >
+                  <Clock className="w-3.5 h-3.5 text-[#0284C7]" />
+                  <span>Resolution Timeline (Auto by Severity)</span>
+                </label>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#0284C7] border border-[#BAE6FD]">
+                  {formData.severity} Severity
+                </span>
+              </div>
+              <select
+                id={`${baseId}-timeline`}
+                value={formData.timelineDurationHours}
+                onChange={(e) => {
+                  const hrs = Number(e.target.value) || 72;
+                  const match = TIMELINE_OPTIONS.find((opt) => opt.value === hrs);
+                  setFormData((prev) => ({
+                    ...prev,
+                    timelineDurationHours: hrs,
+                    timelineLabel: match ? match.label : `Within ${hrs} Hours`,
+                  }));
+                }}
+                className="w-full bg-white border border-[#D1D5DB] rounded-xl px-3.5 py-2 text-sm text-[#0F172A] focus:outline-none focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7]"
+              >
+                {TIMELINE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>

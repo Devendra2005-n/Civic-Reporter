@@ -24,6 +24,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import StatusTracker from '../../components/StatusTracker';
+import TimeboundTimeline from '../../components/TimeboundTimeline';
 import ResolutionVerificationBanner from '../../components/ResolutionVerificationBanner';
 import {
   clearWorkerSession,
@@ -141,11 +143,19 @@ const WorkerDashboard = () => {
     onEvent: (payload) => {
       if (!payload) return;
       if (payload.type === 'deleted') {
+        const delId = String(payload.complaintId || '');
         setComplaints((prev) => mergeComplaintInList(prev, payload));
+        setInspectedComplaint((prev) =>
+          prev && String(prev._id || prev.id) === delId ? null : prev
+        );
+        setEvidenceModalComplaint((prev) =>
+          prev && String(prev._id || prev.id) === delId ? null : prev
+        );
         return;
       }
       const incoming = payload.complaint;
       if (!incoming) return;
+      const cid = String(incoming._id || incoming.id || '');
       const sameWorker =
         (worker?._id && String(incoming.assignedWorker || '') === String(worker._id)) ||
         (worker?.email &&
@@ -153,11 +163,19 @@ const WorkerDashboard = () => {
             String(worker.email).toLowerCase());
       if (sameWorker) {
         setComplaints((prev) => mergeComplaintInList(prev, payload));
+        setInspectedComplaint((prev) =>
+          prev && String(prev._id || prev.id) === cid ? { ...prev, ...incoming } : prev
+        );
+        setEvidenceModalComplaint((prev) =>
+          prev && String(prev._id || prev.id) === cid ? { ...prev, ...incoming } : prev
+        );
       } else {
         // Remove if unassigned away from this worker
-        const cid = String(incoming._id || incoming.id || '');
         if (cid) {
           setComplaints((prev) => prev.filter((item) => String(item._id || item.id) !== cid));
+          setInspectedComplaint((prev) =>
+            prev && String(prev._id || prev.id) === cid ? null : prev
+          );
         }
       }
     },
@@ -643,6 +661,17 @@ const WorkerDashboard = () => {
                           </span>
                         </div>
                       </div>
+
+                      {/* Dual Timelines: Resolution Lifecycle + Timebound SLA */}
+                      <div className="pt-2 space-y-2">
+                        <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-2">
+                          <p className="text-[9px] font-bold text-[#64748B] uppercase tracking-wider mb-1">
+                            Resolution Lifecycle
+                          </p>
+                          <StatusTracker status={c.status} size="sm" />
+                        </div>
+                        <TimeboundTimeline complaint={c} compact />
+                      </div>
                     </div>
 
                     {/* Controls Footer */}
@@ -751,6 +780,18 @@ const WorkerDashboard = () => {
                           {c.locationAddress || c.location?.address || 'Location specified'} •{' '}
                           {c.userName || c.userEmail}
                         </p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1 max-w-xl">
+                          <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-1.5 flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] shrink-0">
+                              Lifecycle
+                            </span>
+                            <StatusTracker status={c.status} compact />
+                            <span className="text-[10px] font-semibold text-[#0F172A] shrink-0">
+                              {normStatus}
+                            </span>
+                          </div>
+                          <TimeboundTimeline complaint={c} compact />
+                        </div>
                       </div>
                     </div>
 
@@ -1034,6 +1075,17 @@ const WorkerDashboard = () => {
                       )}
                     </div>
                   </div>
+                </div>
+
+                {/* Dual Timelines: Resolution Lifecycle + Timebound SLA */}
+                <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-4">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-2">
+                      Resolution Lifecycle
+                    </p>
+                    <StatusTracker status={inspectedComplaint.status} />
+                  </div>
+                  <TimeboundTimeline complaint={inspectedComplaint} />
                 </div>
 
                 {/* Description */}

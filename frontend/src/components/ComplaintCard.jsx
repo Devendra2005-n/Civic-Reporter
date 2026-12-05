@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ThumbsUp, MapPin, Clock, Edit, Trash2, FileDown, Copy, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import StatusTracker from './StatusTracker';
+import TimeboundTimeline from './TimeboundTimeline';
 import { useLanguage } from '../context/LanguageContext';
 import { formatComplaintId } from '../utils/formatters';
 import { normalizeComplaintStatus } from '../utils/complaintConstants';
@@ -190,9 +191,15 @@ const ComplaintCard = ({ complaint, onAddIssue, onEdit, onDelete, onDownloadPDF,
             {complaint.description || t('card_loc_avail')}
           </p>
 
-          {/* Stepper */}
-          <div className="mb-3 pt-1">
-            <StatusTracker status={complaint.status} compact />
+          {/* Both Timelines: Resolution Lifecycle + Timebound SLA */}
+          <div className="mb-3 pt-1 space-y-2.5">
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] px-2.5 py-2">
+              <p className="text-[9px] font-bold text-[#64748B] uppercase tracking-wider mb-1">
+                {t('details_lifecycle', 'Resolution Lifecycle')}
+              </p>
+              <StatusTracker status={complaint.status} size="sm" />
+            </div>
+            <TimeboundTimeline complaint={complaint} compact />
           </div>
         </div>
 

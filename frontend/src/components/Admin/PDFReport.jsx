@@ -1,8 +1,10 @@
 import React from 'react';
 import { Clock, MapPin, AlertCircle, Calendar } from 'lucide-react';
+import { resolveComplaintTimeline } from '../../utils/complaintConstants';
 
 const PDFReport = React.forwardRef(({ complaint }, ref) => {
   if (!complaint) return null;
+  const timelineInfo = resolveComplaintTimeline(complaint);
 
   return (
     <div ref={ref} className="bg-white text-black p-12 font-serif max-w-4xl mx-auto hidden-print-container" style={{ width: '800px', lineHeight: '1.6' }}>
@@ -15,6 +17,7 @@ const PDFReport = React.forwardRef(({ complaint }, ref) => {
         <div className="text-right text-sm text-gray-700">
           <p><strong>Date:</strong> {new Date(complaint.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
           <p><strong>Report ID:</strong> {complaint.id || complaint._id}</p>
+          <p><strong>Severity / SLA:</strong> {complaint.severity || 'Medium'} — {timelineInfo.label}</p>
         </div>
       </div>
 

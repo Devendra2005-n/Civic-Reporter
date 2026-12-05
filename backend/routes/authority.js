@@ -10,6 +10,8 @@ import {
   villageKeywords,
   urbanKeywords,
 } from "../data/authorityData.js";
+import { emitComplaintUpdate } from "../utils/complaintEvents.js";
+import { enrichComplaintPayload } from "../utils/timelineUtils.js";
 
 const router = express.Router();
 
@@ -433,7 +435,8 @@ router.get("/complaints", protectAuthority, async (req, res) => {
       .skip((page - 1) * limit)
       .limit(parseInt(limit));
 
-    res.json(complaints);
+    const enriched = complaints.map((c) => enrichComplaintPayload(c));
+    res.json(enriched);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -472,7 +475,13 @@ router.patch("/complaints/:id/status", protectAuthority, async (req, res) => {
     if (status === "RESOLVED") complaint.resolvedAt = new Date();
     
     await complaint.save();
-    res.json({ message: "Status updated", complaint });
+    const enriched = enrichComplaintPayload(complaint);
+    emitComplaintUpdate({
+      type: "updated",
+      source: "authority",
+      complaint: enriched,
+    });
+    res.json({ message: "Status updated", complaint: enriched });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

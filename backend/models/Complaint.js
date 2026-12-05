@@ -65,6 +65,21 @@ const complaintSchema = new mongoose.Schema({
     default: 0,
   },
 
+  timelineDurationHours: {
+    type: Number,
+    default: null,
+  },
+
+  timelineLabel: {
+    type: String,
+    default: "",
+  },
+
+  expectedResolutionAt: {
+    type: Date,
+    default: null,
+  },
+
   description: {
     type: String,
   },

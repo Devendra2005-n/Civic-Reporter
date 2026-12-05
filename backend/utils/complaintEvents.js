@@ -1,15 +1,15 @@
+import { enrichComplaintPayload } from "./timelineUtils.js";
+
 const sseClients = new Set();
 
 const sanitizeComplaintForEvent = (complaint) => {
   if (!complaint || typeof complaint !== "object") return complaint;
-  const plain =
-    typeof complaint.toObject === "function" ? complaint.toObject() : { ...complaint };
-  delete plain.embedding;
-  const id = plain._id ? String(plain._id) : plain.id ? String(plain.id) : undefined;
+  const enriched = enrichComplaintPayload(complaint);
+  delete enriched.embedding;
+  const id = enriched._id ? String(enriched._id) : enriched.id ? String(enriched.id) : undefined;
   return {
-    ...plain,
+    ...enriched,
     ...(id ? { id, _id: id } : {}),
-    locationAddress: plain.locationAddress || plain.location?.address || "",
   };
 };
 

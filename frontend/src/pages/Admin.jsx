@@ -24,11 +24,13 @@ import { useSharedGoogleMaps, getComplaintCoords, getHotspotCluster, focusMapOnH
 import AdvancedMarker from '../components/AdvancedMarker';
 import html2pdf from 'html2pdf.js';
 import PDFReport from '../components/Admin/PDFReport';
+import StatusTracker from '../components/StatusTracker';
+import TimeboundTimeline from '../components/TimeboundTimeline';
 import ResolutionVerificationBanner from '../components/ResolutionVerificationBanner';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatComplaintId, matchesComplaintSearch } from '../utils/formatters';
 import { getDepartment } from '../utils/departments';
-import { useComplaintLiveSync, mergeComplaintInList } from '../hooks/useComplaintLiveSync';
+import { useComplaintLiveSync, mergeComplaintInList, broadcastLocalComplaintUpdate } from '../hooks/useComplaintLiveSync';
 import { normalizeComplaintStatus, normalizeComplaintSeverity } from '../utils/complaintConstants';
 import {
   getComplaints,
@@ -453,6 +455,14 @@ const Admin = () => {
     try {
       const res = await assignWorkerToComplaint(complaintId, selectedWorkerId, targetEmail);
       const emailResult = res.data?.emailResult || res.data?.smsResult;
+      if (res.data?.complaint) {
+        broadcastLocalComplaintUpdate({
+          type: 'assigned',
+          source: 'admin',
+          complaintId,
+          complaint: res.data.complaint,
+        });
+      }
       if (emailResult?.success) {
         toast.success(tr(`Assigned to ${chosenWorker?.name || 'Worker'}! Task email sent to ${targetEmail} 📧`), { duration: 6000 });
       } else {
@@ -518,7 +528,15 @@ const Admin = () => {
     }
 
     try {
-      await updateComplaint(id, { status: newStatus });
+      const res = await updateComplaint(id, { status: newStatus });
+      if (res?.data) {
+        broadcastLocalComplaintUpdate({
+          type: 'updated',
+          source: 'admin',
+          complaintId: id,
+          complaint: res.data,
+        });
+      }
       toast.success(tr(`Status updated to ${newStatus}`));
       fetchComplaints();
     } catch (err) {
@@ -579,7 +597,10 @@ const Admin = () => {
             checkedAt: resolveVerifyResult.checkedAt || new Date().toISOString(),
           };
         }
-        await updateComplaint(modalTarget.id, payload);
+        const res = await updateComplaint(modalTarget.id, payload);
+        if (res?.data) {
+          broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: modalTarget.id, complaint: res.data });
+        }
         toast.success(tr('Issue marked as Resolved ✅'));
         setResolveFile(null);
         setResolvePreview(null);
@@ -593,21 +614,30 @@ const Admin = () => {
           updates.spamStatus = 'clean';
           updates.flagReason = '';
         }
-        await updateComplaint(modalTarget.id, updates);
+        const res = await updateComplaint(modalTarget.id, updates);
+        if (res?.data) {
+          broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: modalTarget.id, complaint: res.data });
+        }
         toast.success(tr('Verification updated'));
       } else if (modalType === 'remark') {
-         await updateComplaint(modalTarget.id, {
+         const res = await updateComplaint(modalTarget.id, {
            adminRemarks: modalInput
          });
+         if (res?.data) {
+           broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: modalTarget.id, complaint: res.data });
+         }
          toast.success(tr('Remark added to timeline!'));
       } else if (modalType === 'flag') {
          const reason = modalInput.trim() || 'Flagged by admin for review';
-         await updateComplaint(modalTarget.id, {
+         const res = await updateComplaint(modalTarget.id, {
            spamStatus: 'flagged',
            verificationStatus: 'Suspicious',
            flagReason: reason,
            adminRemarks: reason,
          });
+         if (res?.data) {
+           broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: modalTarget.id, complaint: res.data });
+         }
          toast.success(tr('Complaint moved to Flagged Queue 🚩'));
       }
       setModalOpen(false);
@@ -632,12 +662,15 @@ const Admin = () => {
   const handleUnflagComplaint = async () => {
     if (!modalTarget?.id) return;
     try {
-      await updateComplaint(modalTarget.id, {
+      const res = await updateComplaint(modalTarget.id, {
         spamStatus: 'clean',
         verificationStatus: 'Pending',
         flagReason: '',
         adminRemarks: 'Unflagged by admin',
       });
+      if (res?.data) {
+        broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: modalTarget.id, complaint: res.data });
+      }
       toast.success(tr('Complaint removed from Flagged Queue'));
       setModalOpen(false);
       fetchComplaints();
@@ -675,6 +708,7 @@ const Admin = () => {
     if (!window.confirm(tr("Delete this complaint? This cannot be undone."))) return;
     try {
       await deleteComplaint(id);
+      broadcastLocalComplaintUpdate({ type: 'deleted', source: 'admin', complaintId: id });
       setSelectedIds(prev => {
         if (!prev.has(id)) return prev;
         const next = new Set(prev);
@@ -700,6 +734,7 @@ const Admin = () => {
         adminRemarks: 'Marked as spam by admin'
       });
       setComplaints(prev => prev.map(item => (item.id || item._id) === targetId ? res.data : item));
+      broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: targetId, complaint: res.data });
       if (complaint.userId && complaint.userId !== 'anonymous') {
         try {
           await updateUserReputation(complaint.userId, 'spam');
@@ -726,6 +761,7 @@ const Admin = () => {
         adminRemarks: 'Verified by admin'
       });
       setComplaints(prev => prev.map(item => (item.id || item._id) === targetId ? res.data : item));
+      broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: targetId, complaint: res.data });
       if (complaint.userId && complaint.userId !== 'anonymous') {
         try {
           await updateUserReputation(complaint.userId, 'valid');
@@ -750,6 +786,7 @@ const Admin = () => {
         adminRemarks: 'Rejected by admin'
       });
       setComplaints(prev => prev.map(item => (item.id || item._id) === targetId ? res.data : item));
+      broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: targetId, complaint: res.data });
       if (complaint.userId && complaint.userId !== 'anonymous') {
         try {
           await updateUserReputation(complaint.userId, 'rejected');
@@ -1776,7 +1813,16 @@ const Admin = () => {
                             </p>
                           </div>
 
-                          <div className="space-y-2 pt-2 border-t border-[#F1F5F9]">
+                          <div className="space-y-2.5 pt-2 border-t border-[#F1F5F9]">
+                            <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-2">
+                              <p className="text-[9px] font-bold text-[#64748B] uppercase tracking-wider mb-1">
+                                Resolution Lifecycle
+                              </p>
+                              <StatusTracker status={c.status} size="sm" />
+                            </div>
+
+                            <TimeboundTimeline complaint={c} compact />
+
                             <div className="flex items-start gap-1.5 text-[11px] text-[#475569]">
                               <MapPin className="w-3.5 h-3.5 text-[#0284C7] shrink-0 mt-0.5" />
                               <span className="line-clamp-1">{addressText}</span>
@@ -1918,8 +1964,8 @@ const Admin = () => {
                           </div>
                         </div>
 
-                        {/* Middle: Description, Location, Reporter & Date */}
-                        <div className="flex-1 min-w-0 space-y-1">
+                        {/* Middle: Description, Location, Reporter & Both Timelines */}
+                        <div className="flex-1 min-w-0 space-y-2">
                           <p className="text-xs text-[#475569] line-clamp-1">
                             {c.description || 'Reported civic issue awaiting inspection.'}
                           </p>
@@ -1936,6 +1982,18 @@ const Admin = () => {
                               <Clock className="w-3 h-3 shrink-0" />
                               <span>{new Date(c.createdAt).toLocaleDateString()}</span>
                             </span>
+                          </div>
+                          <div className="grid grid-cols-1 xl:grid-cols-2 gap-2.5 pt-1">
+                            <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-1.5 flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] shrink-0">
+                                Lifecycle
+                              </span>
+                              <StatusTracker status={c.status} compact />
+                              <span className="text-[10px] font-semibold text-[#0F172A] shrink-0">
+                                {normStatus}
+                              </span>
+                            </div>
+                            <TimeboundTimeline complaint={c} compact />
                           </div>
                         </div>
 
@@ -2419,6 +2477,17 @@ const Admin = () => {
                                 {c.categoryMatch?.matches === false ? '❌ Mismatch' : '✅ Consistent'}
                               </p>
                             </div>
+                          </div>
+
+                          {/* Dual Timelines */}
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
+                            <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2">
+                              <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mb-1">
+                                Resolution Lifecycle
+                              </p>
+                              <StatusTracker status={c.status} size="sm" />
+                            </div>
+                            <TimeboundTimeline complaint={c} compact />
                           </div>
 
                           {/* Metadata */}

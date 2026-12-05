@@ -7,7 +7,7 @@ import { GoogleMap, InfoWindowF } from '@react-google-maps/api';
 import { useSharedGoogleMaps, getComplaintCoords, getHotspotCluster, focusMapOnHotspot } from '../config/googleMaps';
 import AdvancedMarker from '../components/AdvancedMarker';
 import { getComplaints, editComplaint, deleteComplaint } from '../services/api';
-import { useComplaintLiveSync, mergeComplaintInList } from '../hooks/useComplaintLiveSync';
+import { useComplaintLiveSync, mergeComplaintInList, broadcastLocalComplaintUpdate } from '../hooks/useComplaintLiveSync';
 import ComplaintCard from '../components/ComplaintCard';
 import EditComplaintModal from '../components/EditComplaintModal';
 import { formatComplaintId, matchesComplaintSearch } from '../utils/formatters';
@@ -165,6 +165,7 @@ const Dashboard = () => {
       const targetId = selectedEditComplaint.id || selectedEditComplaint._id;
       const res = await editComplaint(targetId, updatedFields);
       setComplaints(prev => prev.map(c => (c.id || c._id) === targetId ? res.data : c));
+      broadcastLocalComplaintUpdate({ type: 'updated', source: 'citizen', complaintId: targetId, complaint: res.data });
       toast.success('Complaint updated successfully!');
       setSelectedEditComplaint(null);
     } catch (err) {
@@ -184,8 +185,10 @@ const Dashboard = () => {
     if (!deleteTarget) return;
     setIsDeleting(true);
     try {
-      await deleteComplaint(deleteTarget.id || deleteTarget._id);
-      setComplaints(prev => prev.filter(c => (c.id || c._id) !== (deleteTarget.id || deleteTarget._id)));
+      const targetId = deleteTarget.id || deleteTarget._id;
+      await deleteComplaint(targetId);
+      setComplaints(prev => prev.filter(c => (c.id || c._id) !== targetId));
+      broadcastLocalComplaintUpdate({ type: 'deleted', source: 'citizen', complaintId: targetId });
       toast.success('Complaint removed.');
       setDeleteTarget(null);
     } catch (err) {

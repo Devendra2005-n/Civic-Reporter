@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
-import { AlertCircle, FileText, MapPin, Navigation, Building2, User, Download, CheckCircle2, ChevronRight, Globe, Shield, ChevronDown, Sparkles, ScanLine, Cpu, Zap, ArrowRight, Copy, Check, X, Trash2 } from 'lucide-react';
+import { AlertCircle, FileText, MapPin, Navigation, Building2, User, Download, CheckCircle2, ChevronRight, Globe, Shield, ChevronDown, Sparkles, ScanLine, Cpu, Zap, ArrowRight, Copy, Check, X, Trash2, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import UploadBox from '../components/UploadBox';
 import Loader from '../components/Loader';
@@ -22,6 +22,12 @@ import MagneticButton from '../components/MagneticButton';
 import TiltCard from '../components/TiltCard';
 import { copyToClipboard } from '../utils/clipboard';
 import { formatComplaintId } from '../utils/formatters';
+import {
+  TIMELINE_OPTIONS,
+  getTimelineForSeverity,
+  syncLetterWithDetails,
+} from '../utils/complaintConstants';
+import { broadcastLocalComplaintUpdate } from '../hooks/useComplaintLiveSync';
 
 const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '1rem', position: 'relative' };
 const defaultCenter = { lat: 28.6139, lng: 77.2090 }; // Delhi as fallback
@@ -69,6 +75,8 @@ const Submit = () => {
   const [formData, setFormData] = useState({
     problemType: '',
     severity: 'Medium',
+    timelineDurationHours: 72,
+    timelineLabel: 'Within 3 Days (72 Hours)',
     description: '',
     formalLetter: '',
     department: '',
@@ -395,10 +403,14 @@ const Submit = () => {
 
       // Show toast if AI returned a fallback response (API quota/key issue)
       if (data.aiFallback) {
+        const fbSev = data.severity || 'Medium';
+        const fbTimeline = getTimelineForSeverity(fbSev);
         toast('⚠️ AI analysis temporarily unavailable. A template complaint has been generated — please review and edit.', { icon: '🤖', duration: 6000 });
         setFormData({
           problemType: data.problemType || 'other',
-          severity: data.severity || 'Medium',
+          severity: fbSev,
+          timelineDurationHours: data.timelineDurationHours || fbTimeline.hours,
+          timelineLabel: data.timelineLabel || fbTimeline.label,
           formalLetter: data.formalLetter || '',
           description: data.description || 'AI unavailable — please describe the issue manually',
           department: getDepartment(data.problemType || 'other'),
@@ -408,18 +420,25 @@ const Submit = () => {
         (data.confidence || 0) < 0.5 ||
         !data.problemType
       ) {
+        const medTimeline = getTimelineForSeverity('Medium');
         toast('⚠️ AI is not confident. Please select problem manually.', { icon: '🤔' });
         setFormData({
           problemType: '',
           severity: 'Medium',
+          timelineDurationHours: medTimeline.hours,
+          timelineLabel: medTimeline.label,
           description: data.description || 'Issue reported manually',
           formalLetter: data.formalLetter || '',
           department: 'General Municipal Department',
         });
       } else {
+        const detSev = data.severity || 'Medium';
+        const detTimeline = getTimelineForSeverity(detSev);
         setFormData({
           problemType: data.problemType,
-          severity: data.severity,
+          severity: detSev,
+          timelineDurationHours: data.timelineDurationHours || detTimeline.hours,
+          timelineLabel: data.timelineLabel || detTimeline.label,
           formalLetter: data.formalLetter,
           description: data.description || "Issue reported by user",
           department: getDepartment(data.problemType),
@@ -482,8 +501,72 @@ const Submit = () => {
     }
   };
 
+  const buildLetterSyncContext = (overrides = {}) => ({
+    problemType: formData.problemType,
+    severity: formData.severity,
+    timelineDurationHours: formData.timelineDurationHours,
+    timelineLabel: formData.timelineLabel,
+    description: formData.description,
+    locationAddress: authorityInfo?.displayAddress || location.address || '',
+    authorityType: authorityOverride || authorityInfo?.authorityType || 'municipal_corporation',
+    authorityBody: authorityInfo?.authorityBody || '',
+    area: exifAddress?.area || authorityInfo?.address?.village || authorityInfo?.address?.suburb || '',
+    city: exifAddress?.city || authorityInfo?.address?.city || authorityInfo?.address?.town || '',
+    district: exifAddress?.district || authorityInfo?.address?.district || '',
+    state: exifAddress?.state || authorityInfo?.address?.state || '',
+    userName: effectiveName || 'Concerned Citizen',
+    ...overrides,
+  });
+
   const handleProblemTypeChange = (value) => {
-    setFormData({ ...formData, problemType: value, department: getDepartment(value) });
+    setFormData((prev) => ({
+      ...prev,
+      problemType: value,
+      department: getDepartment(value),
+      formalLetter: prev.formalLetter
+        ? syncLetterWithDetails(prev.formalLetter, buildLetterSyncContext({ problemType: value }))
+        : prev.formalLetter,
+    }));
+  };
+
+  const handleSeverityChange = (newSeverity) => {
+    const spec = getTimelineForSeverity(newSeverity);
+    setFormData((prev) => ({
+      ...prev,
+      severity: newSeverity,
+      timelineDurationHours: spec.hours,
+      timelineLabel: spec.label,
+      formalLetter: prev.formalLetter
+        ? syncLetterWithDetails(
+            prev.formalLetter,
+            buildLetterSyncContext({
+              severity: newSeverity,
+              timelineDurationHours: spec.hours,
+              timelineLabel: spec.label,
+            })
+          )
+        : prev.formalLetter,
+    }));
+  };
+
+  const handleTimelineChange = (hoursValue) => {
+    const hours = Number(hoursValue) || 72;
+    const matched = TIMELINE_OPTIONS.find((opt) => opt.value === hours);
+    const nextLabel = matched ? matched.label : `Within ${hours} Hours`;
+    setFormData((prev) => ({
+      ...prev,
+      timelineDurationHours: hours,
+      timelineLabel: nextLabel,
+      formalLetter: prev.formalLetter
+        ? syncLetterWithDetails(
+            prev.formalLetter,
+            buildLetterSyncContext({
+              timelineDurationHours: hours,
+              timelineLabel: nextLabel,
+            })
+          )
+        : prev.formalLetter,
+    }));
   };
 
   const handleDiscardComplaint = () => {
@@ -501,6 +584,8 @@ const Submit = () => {
     setFormData({
       problemType: '',
       severity: 'Medium',
+      timelineDurationHours: 72,
+      timelineLabel: 'Within 3 Days (72 Hours)',
       description: '',
       formalLetter: '',
       department: '',
@@ -579,6 +664,11 @@ const Submit = () => {
         embedding: complaintEmbedding || [],
       };
       const res = await createComplaint(dataToSubmit);
+      broadcastLocalComplaintUpdate({
+        type: 'created',
+        source: 'citizen',
+        complaint: res.data,
+      });
       setSubmittedId(formatComplaintId(res.data) || res.data?._id || 'CMP-10X');
       setShowDuplicateModal(false);
       setStep(4);
@@ -1177,13 +1267,53 @@ const Submit = () => {
                     <select 
                       className="w-full bg-white border border-[#D1D5DB] rounded-xl px-3.5 py-2.5 text-sm text-[#0F172A] focus:outline-none focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7] transition-all font-medium"
                       value={formData.severity}
-                      onChange={(e) => setFormData({...formData, severity: e.target.value})}
+                      onChange={(e) => handleSeverityChange(e.target.value)}
                     >
                       <option value="Low">Low - Not Urgent</option>
                       <option value="Medium">Medium - Needs Attention</option>
                       <option value="High">High - Emergency</option>
                     </select>
                   </div>
+                </div>
+
+                {/* Timebound Resolution Timeline (Auto-selected from Severity) */}
+                <div className="p-3.5 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF]/70 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-[#0F172A] flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-[#0284C7]" />
+                      <span>Timeline (Timebound SLA)</span>
+                    </label>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                      formData.severity === 'High'
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : formData.severity === 'Low'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}>
+                      Auto: {formData.severity} Severity
+                    </span>
+                  </div>
+                  <select
+                    aria-label="Resolution Timeline"
+                    className="w-full bg-white border border-[#D1D5DB] rounded-xl px-3.5 py-2.5 text-sm text-[#0F172A] focus:outline-none focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7] transition-all font-medium"
+                    value={formData.timelineDurationHours}
+                    onChange={(e) => handleTimelineChange(e.target.value)}
+                  >
+                    {TIMELINE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-[#475569] flex items-center justify-between">
+                    <span>Expected Resolution By:</span>
+                    <span className="font-semibold text-[#0F172A]">
+                      {new Date(Date.now() + (Number(formData.timelineDurationHours) || 72) * 3600 * 1000).toLocaleString('en-IN', {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}
+                    </span>
+                  </p>
                 </div>
 
                 <div>

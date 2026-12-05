@@ -7,6 +7,7 @@ import { supportedLanguages } from "../data/authorityData.js";
 import { generateLetterTemplate } from "../utils/localization.js";
 import { predictImage } from "../services/mlService.js";
 import { verifyCivicWithClip } from "../services/clipGatekeeper.js";
+import { getTimelineSpecForSeverity } from "../utils/timelineUtils.js";
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -247,6 +248,9 @@ CRITICAL VALIDATION INSTRUCTIONS:
     if (sev === "low") severityScore = 1;
 
     const priority = severityScore * 10;
+    const normalizedSeverity =
+      sev === "low" ? "Low" : sev === "high" ? "High" : "Medium";
+    const timelineSpec = getTimelineSpecForSeverity(normalizedSeverity);
 
     // --- Assemble final formal letter ensuring correct date and city ---
     let finalLetter = "";
@@ -276,18 +280,15 @@ CRITICAL VALIDATION INSTRUCTIONS:
       const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
       const finalLocation = locationAddress || "Unknown";
       
-      finalLetter = `Date: [${todayDate}]\nTime: [${time}]\nLocation: [${finalLocation}]\n\n${header}\n\n${subject}\n\n${salutation}\n\n${bodyText}\n\n${closing}`;
+      finalLetter = `Date: [${todayDate}]\nTime: [${time}]\nLocation: [${finalLocation}]\nSeverity: [${normalizedSeverity}]\nExpected Timeline: [${timelineSpec.label}]\n\n${header}\n\n${subject}\n\n${salutation}\n\n${bodyText}\n\n${closing}`;
     }
 
     const previewData = {
       imageUrl,
       problemType: parsed.problemType,
-      severity:
-        sev === "low"
-          ? "Low"
-          : sev === "high"
-          ? "High"
-          : "Medium",
+      severity: normalizedSeverity,
+      timelineDurationHours: timelineSpec.hours,
+      timelineLabel: timelineSpec.label,
       description: parsed.description,
       formalLetter: finalLetter,
       priority,
@@ -309,11 +310,14 @@ CRITICAL VALIDATION INSTRUCTIONS:
     const finalLoc = locationAddress || "Unknown";
     const aInfo = req.body.authorityInfo;
     const header = aInfo?.letterHeader || "To,\nThe Local Authority,\nConcerned Department";
-    const fallbackLetter = `Date: [${todayDate}]\nTime: [${time}]\nLocation: [${finalLoc}]\n\n${header}\n\nSubject: Complaint regarding civic issue${locationAddress ? ` at ${locationAddress.split(',')[0]}` : ''}\n\nRespected Sir/Madam,\n\nI am writing to bring to your attention a civic issue that requires immediate attention${locationAddress ? ` at ${locationAddress}` : ''}. The attached photograph provides evidence of the problem. I kindly request that appropriate action be taken at the earliest to resolve this matter, as it is causing inconvenience to residents in the area.\n\nThank you for your prompt action.\n\nYours faithfully,\n${userName}`;
+    const fallbackTimelineSpec = getTimelineSpecForSeverity("Medium");
+    const fallbackLetter = `Date: [${todayDate}]\nTime: [${time}]\nLocation: [${finalLoc}]\nSeverity: [Medium]\nExpected Timeline: [${fallbackTimelineSpec.label}]\n\n${header}\n\nSubject: Complaint regarding civic issue${locationAddress ? ` at ${locationAddress.split(',')[0]}` : ''}\n\nRespected Sir/Madam,\n\nI am writing to bring to your attention a civic issue that requires immediate attention${locationAddress ? ` at ${locationAddress}` : ''}. The attached photograph provides evidence of the problem. I kindly request that appropriate action be taken at the earliest to resolve this matter, as it is causing inconvenience to residents in the area.\n\nThank you for your prompt action.\n\nYours faithfully,\n${userName}`;
     
     return res.json({
       problemType: "other",
       severity: "Medium",
+      timelineDurationHours: fallbackTimelineSpec.hours,
+      timelineLabel: fallbackTimelineSpec.label,
       description: "AI analysis temporarily unavailable. Please verify the issue details manually.",
       formalLetter: fallbackLetter,
       confidence: 0.65,

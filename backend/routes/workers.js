@@ -14,6 +14,7 @@ import {
   notifyCitizenResolvedEmail,
 } from "../utils/resolutionHelpers.js";
 import { emitComplaintUpdate } from "../utils/complaintEvents.js";
+import { enrichComplaintPayload } from "../utils/timelineUtils.js";
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "fallback_secret";
@@ -153,11 +154,7 @@ router.get("/my-complaints", protectWorker, async (req, res) => {
       ],
     };
     const complaints = await Complaint.find(filter).sort({ createdAt: -1 });
-    const enriched = complaints.map((c) => ({
-      ...c.toObject(),
-      id: c._id,
-      locationAddress: c.location?.address || "",
-    }));
+    const enriched = complaints.map((c) => enrichComplaintPayload(c));
     res.json(enriched);
   } catch (error) {
     console.error("GET /api/workers/my-complaints error:", error);
@@ -321,11 +318,7 @@ router.patch("/complaints/:id/status", protectWorker, async (req, res) => {
       }
     }
 
-    const enrichedComplaint = {
-      ...complaint.toObject(),
-      id: complaint._id,
-      locationAddress: complaint.location?.address || "",
-    };
+    const enrichedComplaint = enrichComplaintPayload(complaint);
 
     emitComplaintUpdate({
       type: "updated",
@@ -650,15 +643,17 @@ router.post("/assign/:complaintId", authMiddleware, adminMiddleware, async (req,
       complaintId: complaint._id,
     });
 
+    const enrichedComplaint = enrichComplaintPayload(complaint);
+
     emitComplaintUpdate({
       type: "assigned",
       source: "admin",
-      complaint,
+      complaint: enrichedComplaint,
     });
 
     res.json({
       message: `Task successfully assigned to ${worker.name}`,
-      complaint,
+      complaint: enrichedComplaint,
       worker,
       emailResult,
       smsResult: emailResult, // backwards-compatible field

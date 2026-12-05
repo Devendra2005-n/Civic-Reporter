@@ -21,6 +21,7 @@ import {
   Trash2, Camera, UploadCloud, MessageSquare
 } from 'lucide-react';
 import StatusTracker from '../components/StatusTracker';
+import TimeboundTimeline from '../components/TimeboundTimeline';
 import ResolutionVerificationBanner from '../components/ResolutionVerificationBanner';
 import MagneticButton from '../components/MagneticButton';
 import TiltCard from '../components/TiltCard';
@@ -30,7 +31,7 @@ import { copyToClipboard } from '../utils/clipboard';
 import { formatComplaintId } from '../utils/formatters';
 import { normalizeComplaintStatus, normalizeComplaintSeverity } from '../utils/complaintConstants';
 import { getDepartment, getDepartmentMeta } from '../utils/departments';
-import { useComplaintLiveSync } from '../hooks/useComplaintLiveSync';
+import { useComplaintLiveSync, broadcastLocalComplaintUpdate } from '../hooks/useComplaintLiveSync';
 import toast from 'react-hot-toast';
 
 const AUTHORITY_LABELS = {
@@ -247,6 +248,7 @@ const Details = () => {
     try {
       const res = await updateComplaint(id, { status: newStatus });
       setComplaint(res.data);
+      broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: id, complaint: res.data });
       toast.success(`Status updated to ${newStatus}`);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update status');
@@ -284,6 +286,7 @@ const Details = () => {
         adminRemarks: 'Unflagged by admin',
       });
       setComplaint(res.data);
+      broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: id, complaint: res.data });
       setAdminModalOpen(false);
       toast.success('Complaint removed from Flagged Queue');
     } catch {
@@ -345,6 +348,7 @@ const Details = () => {
         }
         const res = await updateComplaint(id, payload);
         setComplaint(res.data);
+        broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: id, complaint: res.data });
         setAdminResolveFile(null);
         setAdminResolvePreview(null);
         setAdminVerifyResult(null);
@@ -360,6 +364,7 @@ const Details = () => {
         }
         const res = await updateComplaint(id, updates);
         setComplaint(res.data);
+        broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: id, complaint: res.data });
         toast.success('Verification updated');
       } else if (adminModalType === 'flag') {
         const reason = adminModalInput.trim() || 'Flagged by admin for review';
@@ -370,6 +375,7 @@ const Details = () => {
           adminRemarks: reason,
         });
         setComplaint(res.data);
+        broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: id, complaint: res.data });
         toast.success('Complaint moved to Flagged Queue 🚩');
       } else if (adminModalType === 'remark') {
         if (!adminModalInput.trim()) {
@@ -380,6 +386,7 @@ const Details = () => {
           adminRemarks: adminModalInput.trim(),
         });
         setComplaint(res.data);
+        broadcastLocalComplaintUpdate({ type: 'updated', source: 'admin', complaintId: id, complaint: res.data });
         toast.success('Remark added to timeline!');
       }
       setAdminModalOpen(false);
@@ -422,6 +429,14 @@ const Details = () => {
       } else {
         toast.error(`Assigned, but email failed: ${emailResult?.message || 'Email error'}`, { duration: 6000 });
       }
+      if (res.data?.complaint) {
+        broadcastLocalComplaintUpdate({
+          type: 'assigned',
+          source: 'admin',
+          complaintId: complaint.id || complaint._id,
+          complaint: res.data.complaint,
+        });
+      }
       setAssignModalOpen(false);
       await refreshComplaint();
     } catch (err) {
@@ -454,6 +469,7 @@ const Details = () => {
     if (!window.confirm('Delete this complaint? This cannot be undone.')) return;
     try {
       await deleteComplaint(id);
+      broadcastLocalComplaintUpdate({ type: 'deleted', source: 'admin', complaintId: id });
       toast.success('Complaint deleted successfully');
       navigate('/admin');
     } catch {
@@ -484,6 +500,7 @@ const Details = () => {
     try {
       const res = await upvoteComplaint(id, user.uid);
       setComplaint(res.data);
+      broadcastLocalComplaintUpdate({ type: 'updated', source: 'citizen', complaintId: id, complaint: res.data });
       if (res.data.upvotedBy) {
         setHasUpvoted(res.data.upvotedBy.includes(user.uid));
       }
@@ -552,6 +569,7 @@ const Details = () => {
 
       toast.success("Thank you! You are a Community Hero!", { id: "resolveUpload" });
       setComplaint(res.data);
+      broadcastLocalComplaintUpdate({ type: 'updated', source: 'citizen', complaintId: id, complaint: res.data });
       setShowCitizenResolveModal(false);
       setCitizenResolveImage(null);
       setCitizenResolveImagePreview(null);
@@ -1181,12 +1199,16 @@ const Details = () => {
               </h1>
             </div>
 
-            {/* Status Timeline */}
-            <div className="pt-3 border-t border-[#F3F4F6]">
-              <p className="text-[11px] font-bold text-[#6B7280] uppercase tracking-wider mb-2.5">
-                {t('details_lifecycle')}
-              </p>
-              <StatusTracker status={complaint.status} />
+            {/* Status Timeline & Timebound SLA Timeline */}
+            <div className="pt-3 border-t border-[#F3F4F6] space-y-4">
+              <div>
+                <p className="text-[11px] font-bold text-[#6B7280] uppercase tracking-wider mb-2.5">
+                  {t('details_lifecycle')}
+                </p>
+                <StatusTracker status={complaint.status} />
+              </div>
+
+              <TimeboundTimeline complaint={complaint} />
             </div>
           </div>
 

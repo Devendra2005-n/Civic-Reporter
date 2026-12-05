@@ -10,20 +10,23 @@ const steps = [
 
 const statusIndex = { 'Pending': 0, 'Approved': 0, 'Assigned': 1, 'In Progress': 1, 'Resolved': 2, 'Rejected': 0 };
 
-const StatusTracker = ({ status = 'Pending', compact = false }) => {
+const StatusTracker = ({ status = 'Pending', compact = false, size = 'md' }) => {
   const { t } = useLanguage();
   const normalizedStatus = normalizeComplaintStatus(status);
   const currentIdx = statusIndex[normalizedStatus] ?? 0;
+  const isSmall = size === 'sm';
 
   if (!compact && normalizedStatus === 'Rejected') {
     return (
-      <div className="flex items-center gap-3 p-3 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-[#BE123C]">
-        <div className="w-8 h-8 rounded-full bg-white border border-[#FECDD3] flex items-center justify-center shrink-0">
-          <XCircle className="w-4 h-4 text-[#E11D48]" />
+      <div className={`flex items-center gap-2.5 ${isSmall ? 'p-2' : 'p-3'} rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-[#BE123C]`}>
+        <div className={`${isSmall ? 'w-6 h-6' : 'w-8 h-8'} rounded-full bg-white border border-[#FECDD3] flex items-center justify-center shrink-0`}>
+          <XCircle className={`${isSmall ? 'w-3.5 h-3.5' : 'w-4 h-4'} text-[#E11D48]`} />
         </div>
         <div>
-          <p className="text-xs font-bold">Complaint Rejected</p>
-          <p className="text-[11px] text-[#9F1239]">This report was rejected during administrative moderation.</p>
+          <p className={`${isSmall ? 'text-[11px]' : 'text-xs'} font-bold`}>Complaint Rejected</p>
+          {!isSmall && (
+            <p className="text-[11px] text-[#9F1239]">This report was rejected during administrative moderation.</p>
+          )}
         </div>
       </div>
     );
@@ -61,7 +64,7 @@ const StatusTracker = ({ status = 'Pending', compact = false }) => {
   }
 
   return (
-    <div className="flex items-center justify-between w-full py-1">
+    <div className={`flex items-center justify-between w-full ${isSmall ? 'py-0.5' : 'py-1'}`}>
       {steps.map((step, idx) => {
         const Icon = step.icon;
         const isActive = idx <= currentIdx;
@@ -71,7 +74,7 @@ const StatusTracker = ({ status = 'Pending', compact = false }) => {
           <div key={step.key} className="flex items-center flex-1 last:flex-none">
             <div className="flex flex-col items-center">
               <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+                className={`${isSmall ? 'w-7 h-7' : 'w-9 h-9'} rounded-full flex items-center justify-center transition-all ${
                   isCurrent
                     ? `${step.activeBg} border-2 ${step.activeBorder} shadow-xs`
                     : isActive
@@ -80,13 +83,13 @@ const StatusTracker = ({ status = 'Pending', compact = false }) => {
                 }`}
               >
                 <Icon
-                  className={`w-4 h-4 ${
+                  className={`${isSmall ? 'w-3.5 h-3.5' : 'w-4 h-4'} ${
                     isCurrent ? step.activeColor : isActive ? 'text-[#475569]' : 'text-[#94A3B8]'
                   }`}
                 />
               </div>
               <span
-                className={`text-xs mt-1.5 font-medium ${
+                className={`${isSmall ? 'text-[10px] mt-1' : 'text-xs mt-1.5'} font-medium whitespace-nowrap ${
                   isCurrent ? 'text-[#0F172A] font-semibold' : isActive ? 'text-[#475569]' : 'text-[#94A3B8]'
                 }`}
               >
@@ -97,7 +100,7 @@ const StatusTracker = ({ status = 'Pending', compact = false }) => {
             </div>
             {idx < steps.length - 1 && (
               <div
-                className={`flex-1 h-0.5 mx-2 rounded-full transition-all ${
+                className={`flex-1 h-0.5 ${isSmall ? 'mx-1.5 -mt-4' : 'mx-2'} rounded-full transition-all ${
                   idx < currentIdx ? 'bg-[#0284C7]' : 'bg-[#E2E8F0]'
                 }`}
               />

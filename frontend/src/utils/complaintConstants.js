@@ -21,9 +21,39 @@ export const AUTHORITY_TYPES = [
 ];
 
 export const SEVERITY_LEVELS = [
-  { value: "Low", label: "Low", hint: "Not Urgent" },
-  { value: "Medium", label: "Medium", hint: "Needs Attention" },
-  { value: "High", label: "High", hint: "Emergency" },
+  { value: "Low", label: "Low", hint: "Not Urgent", slaHours: 168, timelineLabel: "Within 7 Days (Low Priority)" },
+  { value: "Medium", label: "Medium", hint: "Needs Attention", slaHours: 72, timelineLabel: "Within 3 Days (72 Hours)" },
+  { value: "High", label: "High", hint: "Emergency", slaHours: 24, timelineLabel: "Within 24 Hours (High Priority)" },
+];
+
+export const SEVERITY_TIMELINE_MAP = {
+  High: {
+    severity: "High",
+    hours: 24,
+    shortLabel: "24 Hours",
+    label: "Within 24 Hours (High Priority)",
+    slaTitle: "Emergency SLA (24h)",
+  },
+  Medium: {
+    severity: "Medium",
+    hours: 72,
+    shortLabel: "3 Days (72 Hours)",
+    label: "Within 3 Days (72 Hours)",
+    slaTitle: "Standard SLA (3 Days)",
+  },
+  Low: {
+    severity: "Low",
+    hours: 168,
+    shortLabel: "7 Days",
+    label: "Within 7 Days (Low Priority)",
+    slaTitle: "Routine SLA (7 Days)",
+  },
+};
+
+export const TIMELINE_OPTIONS = [
+  { value: 24, severity: "High", label: "Within 24 Hours (High Priority)", shortLabel: "24 Hours" },
+  { value: 72, severity: "Medium", label: "Within 3 Days (72 Hours)", shortLabel: "3 Days (72 Hours)" },
+  { value: 168, severity: "Low", label: "Within 7 Days (Low Priority)", shortLabel: "7 Days" },
 ];
 
 /**
@@ -58,6 +88,42 @@ export const normalizeComplaintSeverity = (severity) => {
   if (raw === "high") return "High";
   if (raw === "low") return "Low";
   return "Medium";
+};
+
+export const getTimelineForSeverity = (severity) => {
+  const norm = normalizeComplaintSeverity(severity);
+  return SEVERITY_TIMELINE_MAP[norm] || SEVERITY_TIMELINE_MAP.Medium;
+};
+
+export const resolveComplaintTimeline = (complaint = {}) => {
+  const spec = getTimelineForSeverity(complaint?.severity);
+  const parsedHours = Number(complaint?.timelineDurationHours);
+  const hours = Number.isFinite(parsedHours) && parsedHours > 0 ? parsedHours : spec.hours;
+  const label =
+    complaint?.timelineLabel && String(complaint.timelineLabel).trim()
+      ? String(complaint.timelineLabel).trim()
+      : hours === 24
+        ? SEVERITY_TIMELINE_MAP.High.label
+        : hours === 72
+          ? SEVERITY_TIMELINE_MAP.Medium.label
+          : hours === 168
+            ? SEVERITY_TIMELINE_MAP.Low.label
+            : `Within ${hours} Hours`;
+
+  const createdMs = complaint?.createdAt ? new Date(complaint.createdAt).getTime() : Date.now();
+  const safeCreatedMs = Number.isFinite(createdMs) ? createdMs : Date.now();
+  const deadlineMs = complaint?.expectedResolutionAt
+    ? new Date(complaint.expectedResolutionAt).getTime()
+    : safeCreatedMs + hours * 3600 * 1000;
+  const safeDeadlineMs = Number.isFinite(deadlineMs) ? deadlineMs : safeCreatedMs + hours * 3600 * 1000;
+
+  return {
+    hours,
+    label,
+    shortLabel: hours === 24 ? "24 Hours" : hours === 72 ? "3 Days (72h)" : hours === 168 ? "7 Days" : `${hours} Hours`,
+    createdAtMs: safeCreatedMs,
+    deadlineMs: safeDeadlineMs,
+  };
 };
 
 /**
@@ -97,6 +163,9 @@ export const buildAuthorityHeader = ({ authorityType, authorityBody, area, city,
 export const syncLetterWithDetails = (currentLetter, details) => {
   const {
     problemType = "civic issue",
+    severity = "Medium",
+    timelineLabel = "",
+    timelineDurationHours,
     locationAddress = "",
     authorityType = "municipal_corporation",
     authorityBody = "",
@@ -109,6 +178,17 @@ export const syncLetterWithDetails = (currentLetter, details) => {
   } = details;
 
   const cleanIssue = problemType.trim() || "civic issue";
+  const normSev = normalizeComplaintSeverity(severity);
+  const spec = getTimelineForSeverity(normSev);
+  const resolvedTimelineLabel =
+    (timelineLabel && String(timelineLabel).trim()) ||
+    (Number(timelineDurationHours) === 24
+      ? SEVERITY_TIMELINE_MAP.High.label
+      : Number(timelineDurationHours) === 72
+        ? SEVERITY_TIMELINE_MAP.Medium.label
+        : Number(timelineDurationHours) === 168
+          ? SEVERITY_TIMELINE_MAP.Low.label
+          : spec.label);
   const cleanLocation = locationAddress.trim() || [area, city, district, state].filter(Boolean).join(", ") || "Unknown";
   const shortLocation = cleanLocation && cleanLocation !== "Unknown" ? cleanLocation.split(",")[0].trim() : "";
   const headerBlock = buildAuthorityHeader({ authorityType, authorityBody, area, city, district, state });
@@ -122,13 +202,27 @@ export const syncLetterWithDetails = (currentLetter, details) => {
       description.trim() ||
       `I am writing to report a ${cleanIssue} issue${cleanLocation !== "Unknown" ? ` located at ${cleanLocation}` : ""}. Please look into this matter urgently as it is causing inconvenience to the public.`;
 
-    return `Date: [${todayDate}]\nTime: [${time}]\nLocation: [${cleanLocation}]\n\n${headerBlock}\n\n${subjectLine}\n\nRespected Sir/Madam,\n\n${body}\n\nThank you for your prompt action.\n\nYours faithfully,\n${cleanUser}`;
+    return `Date: [${todayDate}]\nTime: [${time}]\nLocation: [${cleanLocation}]\nSeverity: [${normSev}]\nExpected Timeline: [${resolvedTimelineLabel}]\n\n${headerBlock}\n\n${subjectLine}\n\nRespected Sir/Madam,\n\n${body}\n\nThank you for your prompt action.\n\nYours faithfully,\n${cleanUser}`;
   }
 
   let updated = currentLetter;
 
   if (/^Location:\s*.*$/m.test(updated)) {
     updated = updated.replace(/^Location:\s*.*$/m, `Location: [${cleanLocation}]`);
+  }
+
+  if (/^Severity:\s*.*$/m.test(updated)) {
+    updated = updated.replace(/^Severity:\s*.*$/m, `Severity: [${normSev}]`);
+  } else if (/^Location:\s*.*$/m.test(updated)) {
+    updated = updated.replace(/^(Location:\s*.*)$/m, `$1\nSeverity: [${normSev}]`);
+  }
+
+  if (/^Expected Timeline:\s*.*$/m.test(updated)) {
+    updated = updated.replace(/^Expected Timeline:\s*.*$/m, `Expected Timeline: [${resolvedTimelineLabel}]`);
+  } else if (/^Severity:\s*.*$/m.test(updated)) {
+    updated = updated.replace(/^(Severity:\s*.*)$/m, `$1\nExpected Timeline: [${resolvedTimelineLabel}]`);
+  } else if (/^Location:\s*.*$/m.test(updated)) {
+    updated = updated.replace(/^(Location:\s*.*)$/m, `$1\nExpected Timeline: [${resolvedTimelineLabel}]`);
   }
 
   if (/^To,\r?\n[\s\S]*?(?=\r?\n\r?\nSubject:)/m.test(updated)) {

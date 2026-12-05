@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { getComplaintsByUser, addComplaintIssue, editComplaint, uploadImage } from '../services/api';
+import { useComplaintLiveSync, mergeComplaintInList, broadcastLocalComplaintUpdate } from '../hooks/useComplaintLiveSync';
 import ComplaintCard from '../components/ComplaintCard';
 import EditComplaintModal from '../components/EditComplaintModal';
 import { matchesComplaintSearch } from '../utils/formatters';
@@ -26,21 +27,44 @@ const MyComplaints = () => {
   const [selectedEditComplaint, setSelectedEditComplaint] = useState(null);
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
 
-  useEffect(() => {
-    const fetchMyComplaints = async () => {
-      if (!user) return;
-      try {
-        const res = await getComplaintsByUser(user.uid);
-        setComplaints(res.data);
-      } catch (err) {
-        console.error('Error fetching my complaints:', err);
-        setError('Failed to fetch complaints.');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchMyComplaints();
+  const fetchMyComplaints = useCallback(async () => {
+    if (!user) return;
+    try {
+      const res = await getComplaintsByUser(user.uid);
+      setComplaints(res.data);
+    } catch (err) {
+      console.error('Error fetching my complaints:', err);
+      setError('Failed to fetch complaints.');
+    } finally {
+      setLoading(false);
+    }
   }, [user]);
+
+  useEffect(() => {
+    fetchMyComplaints();
+  }, [fetchMyComplaints]);
+
+  useComplaintLiveSync({
+    enabled: Boolean(user),
+    onEvent: (payload) => {
+      if (!payload) return;
+      if (payload.type === 'deleted') {
+        setComplaints((prev) => mergeComplaintInList(prev, payload));
+        return;
+      }
+      const incoming = payload.complaint;
+      if (!incoming) return;
+      const matchesUser =
+        incoming.userId === user?.uid ||
+        incoming.resolvedByUserId === user?.uid ||
+        (user?.email &&
+          String(incoming.userEmail || '').toLowerCase() === String(user.email).toLowerCase());
+      if (matchesUser) {
+        setComplaints((prev) => mergeComplaintInList(prev, payload));
+      }
+    },
+    onFocusRefresh: fetchMyComplaints,
+  });
 
   if (loading) {
     return (
@@ -77,6 +101,12 @@ const MyComplaints = () => {
       setComplaints(complaints.map(c => 
         (c.id || c._id) === (selectedComplaint.id || selectedComplaint._id) ? res.data : c
       ));
+      broadcastLocalComplaintUpdate({
+        type: 'updated',
+        source: 'citizen',
+        complaintId: selectedComplaint.id || selectedComplaint._id,
+        complaint: res.data,
+      });
       setSelectedComplaint(null);
       setNewIssueText('');
       setNewIssueImage(null);
@@ -103,6 +133,12 @@ const MyComplaints = () => {
       setComplaints(complaints.map(c => 
         (c.id || c._id) === targetId ? res.data : c
       ));
+      broadcastLocalComplaintUpdate({
+        type: 'updated',
+        source: 'citizen',
+        complaintId: targetId,
+        complaint: res.data,
+      });
       setSelectedEditComplaint(null);
     } catch (error) {
       console.error(error);

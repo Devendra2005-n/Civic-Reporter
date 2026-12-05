@@ -14,6 +14,7 @@ import {
   notifyCitizenResolvedEmail,
 } from "../utils/resolutionHelpers.js";
 import { emitComplaintUpdate } from "../utils/complaintEvents.js";
+import { enrichComplaintPayload, resolveComplaintTimeline } from "../utils/timelineUtils.js";
 
 const router = express.Router();
 const memoryUpload = multer({
@@ -234,14 +235,7 @@ router.get("/", async (req, res) => {
   try {
     const complaints = await Complaint.find().sort({ createdAt: -1 });
 
-    const mapped = complaints.map(c => {
-      const doc = c.toJSON();
-      return {
-        ...doc,
-        locationAddress: doc.location?.address || '',
-        id: doc._id,
-      };
-    });
+    const mapped = complaints.map(c => enrichComplaintPayload(c));
 
     res.json(mapped);
   } catch (error) {
@@ -261,14 +255,7 @@ router.get("/user/:userId", async (req, res) => {
       ]
     }).sort({ createdAt: -1 });
 
-    const mapped = complaints.map(c => {
-      const doc = c.toJSON();
-      return {
-        ...doc,
-        locationAddress: doc.location?.address || '',
-        id: doc._id,
-      };
-    });
+    const mapped = complaints.map(c => enrichComplaintPayload(c));
 
     res.json(mapped);
   } catch (error) {
@@ -287,13 +274,7 @@ router.get("/:id", async (req, res) => {
       return res.status(404).json({ message: "Not found" });
     }
 
-    const doc = complaint.toJSON();
-
-    res.json({
-      ...doc,
-      locationAddress: doc.location?.address || '',
-      id: doc._id,
-    });
+    res.json(enrichComplaintPayload(complaint));
   } catch (error) {
     console.error("GET BY ID ERROR:", error);
     res.status(500).json({ message: error.message });
@@ -331,6 +312,8 @@ router.post("/", async (req, res) => {
       authorityType,
       authorityBody,
       locationSource,
+      timelineDurationHours,
+      timelineLabel,
       embedding, // AI-generated vector for duplicate detection
     } = req.body;
 
@@ -468,6 +451,12 @@ router.post("/", async (req, res) => {
     const severityMap = { low: "Low", medium: "Medium", high: "High" };
     const normalizedSeverity =
       severityMap[String(severity || "").trim().toLowerCase()] || "Medium";
+    const resolvedTimeline = resolveComplaintTimeline({
+      severity: normalizedSeverity,
+      createdAt: new Date(),
+      timelineDurationHours,
+      timelineLabel,
+    });
 
     const complaint = new Complaint({
       imageUrl: imageUrl || "",
@@ -475,6 +464,10 @@ router.post("/", async (req, res) => {
       imageFingerprint: imageFingerprint || "",
       problemType,
       severity: normalizedSeverity,
+      priority: normalizedSeverity === "High" ? 30 : normalizedSeverity === "Low" ? 10 : 20,
+      timelineDurationHours: resolvedTimeline.timelineDurationHours,
+      timelineLabel: resolvedTimeline.timelineLabel,
+      expectedResolutionAt: resolvedTimeline.expectedResolutionAt,
       description,
       hindiDescription,
       formalLetter,
@@ -506,11 +499,7 @@ router.post("/", async (req, res) => {
 
     const doc = saved.toJSON();
 
-    const createdPayload = {
-      ...doc,
-      locationAddress: doc.location?.address || '',
-      id: doc._id,
-    };
+    const createdPayload = enrichComplaintPayload(doc);
 
     emitComplaintUpdate({
       type: "created",
@@ -588,12 +577,7 @@ router.patch("/:id/upvote", authMiddleware, async (req, res) => {
     }
 
     const updated = await complaint.save();
-    const doc = updated.toJSON();
-    const updatedPayload = {
-      ...doc,
-      locationAddress: doc.location?.address || '',
-      id: doc._id,
-    };
+    const updatedPayload = enrichComplaintPayload(updated);
 
     emitComplaintUpdate({
       type: "updated",
@@ -711,12 +695,7 @@ router.patch("/:id", authMiddleware, adminMiddleware, async (req, res) => {
     }
 
     const updated = await complaint.save();
-    const doc = updated.toJSON();
-    const updatedPayload = {
-      ...doc,
-      locationAddress: doc.location?.address || '',
-      id: doc._id,
-    };
+    const updatedPayload = enrichComplaintPayload(updated);
 
     emitComplaintUpdate({
       type: "updated",
@@ -754,6 +733,8 @@ router.patch("/:id/edit-complaint", authMiddleware, async (req, res) => {
       problemType,
       description,
       severity,
+      timelineDurationHours,
+      timelineLabel,
       department,
       authorityType,
       authorityBody,
@@ -785,13 +766,37 @@ router.patch("/:id/edit-complaint", authMiddleware, async (req, res) => {
       complaint.description = trimmedDescription;
     }
 
+    let severityOrTimelineChanged = false;
+    let severityChangedOnly = false;
     if (severity !== undefined) {
       const sevMap = { low: "Low", medium: "Medium", high: "High" };
       const normalizedSeverity = sevMap[String(severity).trim().toLowerCase()];
       if (normalizedSeverity) {
+        if (complaint.severity !== normalizedSeverity) {
+          severityChangedOnly = true;
+        }
         complaint.severity = normalizedSeverity;
         complaint.priority = normalizedSeverity === "High" ? 30 : normalizedSeverity === "Low" ? 10 : 20;
+        severityOrTimelineChanged = true;
       }
+    }
+
+    if (timelineDurationHours !== undefined || timelineLabel !== undefined) {
+      severityOrTimelineChanged = true;
+      severityChangedOnly = false;
+    }
+
+    if (severityOrTimelineChanged) {
+      const resolvedTimeline = resolveComplaintTimeline({
+        severity: complaint.severity,
+        createdAt: complaint.createdAt,
+        timelineDurationHours: timelineDurationHours ?? complaint.timelineDurationHours,
+        timelineLabel: timelineLabel ?? complaint.timelineLabel,
+        forceFromSeverity: severityChangedOnly && timelineDurationHours === undefined && timelineLabel === undefined,
+      });
+      complaint.timelineDurationHours = resolvedTimeline.timelineDurationHours;
+      complaint.timelineLabel = resolvedTimeline.timelineLabel;
+      complaint.expectedResolutionAt = resolvedTimeline.expectedResolutionAt;
     }
 
     if (department !== undefined) {
@@ -859,12 +864,13 @@ router.patch("/:id/edit-complaint", authMiddleware, async (req, res) => {
     });
 
     const updated = await complaint.save();
-    const doc = updated.toJSON();
-    res.json({
-      ...doc,
-      locationAddress: doc.location?.address || '',
-      id: doc._id,
+    const updatedPayload = enrichComplaintPayload(updated);
+    emitComplaintUpdate({
+      type: "updated",
+      source: req.user.role === "admin" ? "admin" : "citizen",
+      complaint: updatedPayload,
     });
+    res.json(updatedPayload);
   } catch (error) {
     console.error("EDIT COMPLAINT ERROR:", error);
     res.status(500).json({ message: error.message });
@@ -900,12 +906,13 @@ router.patch("/:id/add-issue", authMiddleware, async (req, res) => {
     });
 
     const updated = await complaint.save();
+    const updatedPayload = enrichComplaintPayload(updated);
     emitComplaintUpdate({
       type: "updated",
       source: "citizen",
-      complaint: updated,
+      complaint: updatedPayload,
     });
-    res.json(updated);
+    res.json(updatedPayload);
   } catch (error) {
     console.error("ADD ISSUE ERROR:", error);
     res.status(500).json({ message: error.message });
@@ -956,12 +963,13 @@ router.post("/:id/citizen-resolve", authMiddleware, async (req, res) => {
     });
 
     const updated = await complaint.save();
+    const updatedPayload = enrichComplaintPayload(updated);
     emitComplaintUpdate({
       type: "updated",
       source: "citizen",
-      complaint: updated,
+      complaint: updatedPayload,
     });
-    res.json(updated);
+    res.json(updatedPayload);
   } catch (error) {
     console.error("CITIZEN RESOLVE ERROR:", error);
     res.status(500).json({ message: error.message });
