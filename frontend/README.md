@@ -609,4 +609,486 @@ The proposed system also provides opportunities for future research and developm
 In conclusion, Civic Reporter represents a practical application of Artificial Intelligence and full-stack web development in the field of smart city management and digital governance. Its primary vision is to make civic issue reporting easier for citizens, complaint management more organized for administrators and public infrastructure monitoring more transparent and data-driven. By bridging the communication gap between citizens and municipal authorities, Civic Reporter aims to contribute towards cleaner, safer, smarter and more responsive communities.
 Project Vision: "Report a Problem. Track the Progress. Build a Better Community."
 
-Note: This is a proposed system description. Features such as self-trained CNN classification, tamper-proof verification, automated SLA enforcement and direct municipal integration should be described as implemented only if they are actually developed and tested in your project.
+Note: This is a proposed system description. Features such as self-trained CNN classification, tamper-proof verification, automated SLA enforcement and direct municipal integration should be described as implemented only if they are actually developed and tested in your project. # Civic Reporter — Frontend
+
+An intelligent, citizen-centric civic issue reporting and management platform designed to simplify communication between citizens, municipal authorities, and field workers.
+
+Built using React and Vite, the frontend provides a responsive, accessible, and interactive interface for reporting civic issues, monitoring complaint progress, and managing municipal operations.
+
+---
+
+## Overview
+
+Civic Reporter combines Artificial Intelligence, geolocation services, and digital complaint management to improve the efficiency and transparency of civic governance.
+
+The frontend serves as the primary interaction layer between users and backend services, providing a seamless experience across citizen, administrator, and worker interfaces.
+
+## Key Features
+
+### Citizen Portal
+
+- Secure user registration and authentication.
+- Image-based civic issue reporting.
+- Automatic location detection and geotagging.
+- AI-powered civic issue identification.
+- Intelligent complaint categorization.
+- Automated authority identification.
+- Duplicate complaint detection.
+- Complaint upvoting and community participation.
+- Percentage-based complaint progress tracking.
+- Complaint history and resolution updates.
+
+### Administrative Dashboard
+
+- Role-based administrative access.
+- Centralized complaint management.
+- Department-specific complaint filtering.
+- Worker registration and management.
+- Complaint assignment and monitoring.
+- Geographic visualization of reported issues.
+- Resolution evidence verification.
+- Complaint status and performance monitoring.
+
+### Worker Portal
+
+- Secure worker authentication.
+- Assigned task management.
+- Complaint location and issue details.
+- Task progress updates.
+- Resolution image submission.
+- Location-based field operations.
+
+---
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| React.js | Component-based frontend development |
+| Vite | Fast development server and optimized production builds |
+| JavaScript | Application logic and interactivity |
+| Tailwind CSS | Responsive styling and UI development |
+| React Context API | Global state and authentication management |
+| Firebase Authentication | Secure user authentication |
+| Firebase Firestore | User profile and role information management |
+| REST APIs | Communication with backend services |
+| Geolocation API | Device location acquisition |
+| Nominatim | Reverse geocoding and address identification |
+| ESLint | Code quality and consistency |
+| Git & GitHub | Version control and collaboration |
+
+---
+
+## Why React and Vite?
+
+### React
+
+React provides a modular and reusable component-based architecture, making the application easier to develop, maintain, and scale.
+
+- Reusable UI components.
+- Efficient interface rendering.
+- Simplified state management.
+- Strong ecosystem and community support.
+- Suitable for complex dashboards and interactive applications.
+
+### Vite
+
+Vite provides a modern development environment with fast startup times and optimized build performance.
+
+- Fast development server.
+- Hot Module Replacement (HMR).
+- Efficient module loading.
+- Optimized production builds.
+- Minimal configuration.
+- Seamless React integration.
+
+---
+
+## Application Architecture
+
+The frontend follows a modular architecture that separates presentation, application logic, authentication, and backend communication.
+
+```text
+User Interface
+      |
+React Components & Pages
+      |
+Context API / Application State
+      |
+API Service Layer
+      |
+Backend REST APIs
+      |
+Database, AI & External Services
+```
+
+This architecture improves maintainability, scalability, code reusability, and separation of concerns.
+
+---
+
+## Recommended Project Structure
+
+```text
+frontend/
+├── public/
+├── src/
+│   ├── assets/
+│   ├── components/
+│   ├── pages/
+│   ├── layouts/
+│   ├── context/
+│   ├── hooks/
+│   ├── services/
+│   ├── utils/
+│   ├── config/
+│   ├── App.jsx
+│   ├── main.jsx
+│   └── index.css
+├── .env
+├── .env.example
+├── .gitignore
+├── eslint.config.js
+├── vite.config.js
+├── package.json
+└── README.md
+```
+
+| Directory | Responsibility |
+|---|---|
+| assets | Images, icons, fonts, and static resources |
+| components | Reusable interface components |
+| pages | Application pages and dashboards |
+| layouts | Shared page layouts and navigation |
+| context | Authentication and global application state |
+| hooks | Reusable React hooks |
+| services | Backend API communication |
+| utils | Common helper functions |
+| config | Application and service configuration |
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+Ensure the following tools are installed:
+
+- Node.js — a version compatible with the project's Vite version.
+- npm.
+- Git.
+- Visual Studio Code or another preferred code editor.
+- A configured Civic Reporter backend.
+- Firebase project credentials.
+
+### Installation
+
+**Step 1: Clone the repository**
+
+```bash
+git clone <repository-url>
+```
+
+**Step 2: Navigate to the frontend directory**
+
+```bash
+cd frontend
+```
+
+**Step 3: Install dependencies**
+
+```bash
+npm install
+```
+
+**Step 4: Configure environment variables**
+
+Create a `.env` file in the frontend root directory using the project's environment configuration.
+
+Example:
+
+```env
+VITE_API_BASE_URL=http://localhost:5000/api
+
+VITE_FIREBASE_API_KEY=your_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_auth_domain
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_storage_bucket
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+VITE_FIREBASE_APP_ID=your_app_id
+```
+
+**Step 5: Start the development server**
+
+```bash
+npm run dev
+```
+
+Open the application in your browser:
+
+```text
+http://localhost:5173
+```
+
+The development server supports Hot Module Replacement, allowing changes to appear without manually refreshing the entire application.
+
+---
+
+## Available Scripts
+
+| Command | Description |
+|---|---|
+| `npm install` | Installs project dependencies |
+| `npm run dev` | Starts the development server |
+| `npm run build` | Generates an optimized production build |
+| `npm run preview` | Previews the production build locally |
+| `npm run lint` | Checks source code for linting issues |
+
+---
+
+## Authentication and Authorization
+
+The application uses Firebase Authentication to manage user identity and authentication sessions.
+
+The authentication workflow consists of:
+
+1. The user registers or signs in.
+2. Firebase authenticates the user's identity.
+3. A Firebase ID token is obtained.
+4. The frontend sends the token with protected API requests.
+5. The backend validates the token and verifies user permissions.
+6. The user receives access to the appropriate application interface.
+
+The frontend supports role-specific interfaces for citizens, administrators, and workers.
+
+Backend authorization must remain the primary security mechanism. Frontend route protection alone is not sufficient to prevent unauthorized access.
+
+---
+
+## API Integration
+
+The frontend communicates with backend services through REST APIs.
+
+The API integration layer handles:
+
+- Complaint submission and retrieval.
+- Image upload requests.
+- AI-based issue analysis.
+- Duplicate complaint verification.
+- Authority identification.
+- Worker registration and task assignment.
+- Complaint progress updates.
+- Resolution evidence submission.
+- Authentication token handling.
+- Error handling and response processing.
+
+Centralizing API communication improves code maintainability and reduces repetitive logic across application components.
+
+---
+
+## State Management
+
+React Context API is used to manage shared application state where appropriate.
+
+Common use cases include:
+
+- Authenticated user information.
+- User roles and permissions.
+- Authentication session management.
+- Shared application preferences.
+
+Local component state is managed using React hooks such as `useState` and `useEffect`.
+
+This approach avoids unnecessary state management complexity while maintaining a clean and maintainable application architecture.
+
+---
+
+## UI/UX Design Principles
+
+The frontend emphasizes usability, accessibility, and professional visual design.
+
+- Clean and consistent visual hierarchy.
+- Responsive layouts across desktop, tablet, and mobile devices.
+- Consistent typography and spacing.
+- Accessible navigation and form controls.
+- Skeleton loading states.
+- Clear error and success messages.
+- Meaningful empty states.
+- Smooth and purposeful micro-interactions.
+- Minimal visual distractions.
+- User-friendly complaint submission workflows.
+
+The design prioritizes functionality and clarity over unnecessary decorative elements.
+
+---
+
+## Performance Optimization
+
+Recommended performance optimization practices include:
+
+- Component-level lazy loading.
+- Route-based code splitting.
+- Optimized image loading.
+- Reduced unnecessary component re-rendering.
+- Efficient API request handling.
+- Debounced search and filtering.
+- Pagination for large complaint datasets.
+- Optimized production asset bundling.
+- Reusable components and centralized application logic.
+
+---
+
+## Security Guidelines
+
+- Never expose backend secrets in frontend code.
+- Do not commit sensitive `.env` files to GitHub.
+- Validate user inputs before submitting requests.
+- Include authentication tokens with protected API requests.
+- Enforce authorization through backend services.
+- Validate uploaded file types and sizes.
+- Use HTTPS in production environments.
+- Restrict access to sensitive user and worker location information.
+- Request location permissions only when necessary.
+
+**Important:** Environment variables prefixed with `VITE_` are accessible in the client-side application. Private API keys, database credentials, Firebase Admin credentials, and other server-side secrets must remain on the backend.
+
+---
+
+## ESLint Configuration
+
+ESLint helps maintain consistent coding standards and identify potential programming errors.
+
+Run the following command to analyze the codebase:
+
+```bash
+npm run lint
+```
+
+Developers should follow consistent naming conventions, maintain reusable components, avoid unnecessary dependencies, and resolve linting issues before submitting changes.
+
+For future TypeScript migration, type-aware linting can be introduced using `typescript-eslint`.
+
+---
+
+## React Compiler
+
+The React Compiler is optional and can be evaluated as a future optimization based on the project's performance requirements.
+
+Before enabling it, developers should assess compatibility, build performance, and application behavior.
+
+Official documentation:
+
+https://react.dev/learn/react-compiler/installation
+
+---
+
+## Production Build
+
+Generate the production-ready application using:
+
+```bash
+npm run build
+```
+
+Vite generates optimized static assets inside the `dist/` directory.
+
+Preview the production build locally:
+
+```bash
+npm run preview
+```
+
+---
+
+## Deployment
+
+The frontend can be deployed using static hosting platforms such as:
+
+- Vercel.
+- Netlify.
+- Firebase Hosting.
+- AWS S3 with CloudFront.
+
+Before deployment:
+
+1. Configure production environment variables.
+2. Update the backend API URL.
+3. Configure Firebase authorized domains.
+4. Verify backend CORS settings.
+5. Enable HTTPS.
+6. Configure SPA routing fallbacks.
+7. Test authentication and complaint workflows.
+8. Verify responsive layouts across devices.
+
+---
+
+## Troubleshooting
+
+| Issue | Recommended Solution |
+|---|---|
+| Development server fails to start | Verify Node.js compatibility and reinstall dependencies |
+| Firebase authentication fails | Check Firebase configuration and authorized domains |
+| Backend API requests fail | Verify API URL, backend availability, and CORS configuration |
+| Location detection fails | Enable browser location permissions and use a secure context |
+| Image upload fails | Check file format, upload limits, and backend configuration |
+| Blank page after deployment | Check build configuration and browser console errors |
+| Page refresh returns 404 | Configure SPA routing fallbacks |
+| Environment variables are undefined | Verify the `VITE_` prefix and restart the development server |
+| Production build fails | Review dependency compatibility and build error logs |
+
+---
+
+## Future Enhancements
+
+- Progressive Web Application (PWA) support.
+- Offline complaint drafts.
+- Regional language support.
+- Real-time complaint notifications.
+- Advanced geographic heatmaps.
+- Improved accessibility.
+- Departmental performance visualization.
+- Enhanced mobile reporting experience.
+- Automated frontend testing.
+- TypeScript migration.
+- Advanced caching and API state management.
+
+---
+
+## Contribution Guidelines
+
+Contributors should:
+
+1. Create a dedicated branch for each feature or bug fix.
+2. Follow the existing application architecture.
+3. Maintain consistent coding and design standards.
+4. Test changes before submitting a pull request.
+5. Write meaningful commit messages.
+6. Avoid committing credentials or sensitive information.
+7. Update relevant documentation when introducing new functionality.
+
+---
+
+## Official Documentation
+
+- React — https://react.dev/
+- Vite — https://vite.dev/
+- Tailwind CSS — https://tailwindcss.com/docs
+- Firebase — https://firebase.google.com/docs
+- ESLint — https://eslint.org/docs/latest/
+- JavaScript — https://developer.mozilla.org/
+
+---
+
+## License
+
+Refer to the project's `LICENSE` file for applicable usage, modification, and distribution terms.
+
+---
+
+## Project Vision
+
+Civic Reporter aims to bridge the gap between citizens and municipal authorities through intelligent automation, transparent complaint management, and accessible digital services.
+
+The frontend plays a central role in delivering a reliable, intuitive, and professional user experience that encourages citizen participation and supports efficient municipal operations.
+
+**Civic Reporter — Report Smarter. Resolve Faster. Build Better Communities.**
+
