@@ -88,13 +88,7 @@ The proposed solution is a comprehensive AI-Driven Civic Issue Management platfo
 When a citizen encounters a civic issue, they use the application's built-in camera to capture an image. The system automatically fetches the precise GPS coordinates via a geotagging module. A custom-trained machine learning model processes the image to identify the issue (e.g., Garbage, Water Leak, Pothole) and automatically forwards the complaint to the newly separated, specialized municipal departments (Water Department, Garbage Department, Broken Streetlight Department, Pothole Department). 
 Once routed, department admins can assign the task to registered workers. The citizen can track the live progress of their complaint, displayed as a completion percentage (e.g., 25% Assigned, 50% In Progress, 100% Resolved). Concurrently, the system tracks the registered workers' locations and task statuses, ensuring full transparency and operational accountability without relying on external LLMs like Gemini AI for issue classification.
 
-# 9. PROPOSED METHODOLOGY / APPROACH
-1. **Problem Identification & Requirements Gathering**: Defining issue categories and municipal workflow requirements.
-2. **Data Collection & Model Training**: Gathering a diverse dataset of civic issues (images of potholes, garbage, etc.) and training a custom Convolutional Neural Network (CNN) for image recognition.
-3. **System Design**: Designing the architecture, database schema, and separate department logic.
-4. **Development**: Building the citizen interface with geotagging, the worker tracking module, and the departmental dashboards. Integrating the trained AI model.
-5. **Testing**: Conducting functional, geolocation accuracy, and AI model precision testing.
-6. **Evaluation & Refinement**: Analyzing performance metrics and user feedback to refine the system.
+
 
 # 10. PROPOSED TECHNOLOGY / TOOLS
 | Component | Proposed Technology / Tool | Justification |
