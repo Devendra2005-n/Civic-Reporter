@@ -2753,7 +2753,8 @@ By combining custom-trained artificial intelligence, automated geotagging, intel
 
 The platform aims to reduce manual intervention, improve administrative coordination, strengthen accountability, and encourage meaningful citizen participation.
 
-With further development, evaluation, and integration with municipal infrastructure, Civic Reporter has the potential to serve as a scalable foundation for smart city governance and technology-driven public service management.
+With further development, evaluation, and integration with municipal infrastructure, Civic Reporter has the potential to serve as a scalable foundation for smart city governance and technology-driven public service management. 
+pranav yadav @ crack members 
 
 **Report Smarter. Resolve Faster. Build Better Communities.**
 
