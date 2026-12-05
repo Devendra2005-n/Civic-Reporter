@@ -1694,98 +1694,238 @@ Environment Variables:
 - NODE_ENV=production
 ```
 ---
-Key Technical Decisions
+1. Key Technical Decisions
 Why Gemini 2.5 Flash?
-Fast vision processing (low latency)
-Accurate image detection
-Good pricing for production scale
-Reliable JSON output
+Gemini 2.5 Flash was selected as the primary AI model for analyzing civic issue images and generating structured information.
+- Fast image processing: Analyzes uploaded images with low response time.
+- Multimodal capabilities: Understands both images and text within a single request.
+- Issue classification: Identifies civic issues such as potholes, garbage, and damaged infrastructure.
+- Severity assessment: Helps determine the seriousness of reported issues.
+- Cost efficiency: Provides a balance between performance and operational cost.
+- Structured JSON output: Allows the backend to process AI responses systematically.
+- Easy integration: Reduces the need to train and maintain a separate machine learning model.
 Why Nominatim for Reverse Geocoding?
-Free (no API key required)
-No rate limits for reasonable usage
-Provides structured address components
-Fallback when Google Maps unavailable
-Why Firebase Auth + Firestore Users?
-Firebase handles secure authentication
-Firestore scales automatically
-Real-time capabilities (for future features)
-Role-based security rules possible
-Why MongoDB for Complaints?
-Flexible schema (useful for varied complaint types)
-Excellent for timeline/nested documents
-Geospatial queries support (future)
-Cloud backup with Atlas
-Why Context API instead of Redux?
-Project scale doesn't justify Redux overhead
-AuthContext is simple and sufficient
-Easy for team to understand
----
-Future Enhancement Ideas
-Real-Time Updates
-WebSocket for live dashboard updates
-Push notifications for app
-Advanced Analytics
-Department performance dashboards
-Time-to-resolution metrics
-Geographic hotspots
-Mobile App
-React Native version
-Offline complaint drafts
-Camera integration
-AI Improvements
-Before/after image comparison
-Seasonal trend detection
-Automated priority adjustment
-Gamification
-Badges for active reporters
-Leaderboards by city
-Reward system
-Multi-Language UI
-Entire interface in regional languages
-Not just complaint letter translation
-Authority Integration
-Direct API connection to municipal systems
-Automated complaint filing
-Status sync from authority systems
-Video Uploads
-Support video complaints
-AI frame extraction and analysis
----
-Troubleshooting
-Common Issues
-Issue: "Unauthorized: Token verification failed"
-Solution: Ensure Firebase token is valid and not expired
-Check Authorization header format: `Bearer <token>`
-Verify Firebase Admin SDK configuration
-Issue: "Image upload fails"
-Solution: Check Cloudinary credentials in .env
-Verify image file size < 25MB
-Check CORS settings for Cloudinary
-Issue: "Authority detection not working"
-Solution: Nominatim may be rate limited
-Add delay between requests
-Fallback to manual selection works
-Issue: "Gemini API returns error"
-Solution: Check GEMINI_API_KEY validity
-Verify API is enabled in Google Cloud Console
-Check quota limits
-System has automatic retry logic
-Issue: "MongoDB connection fails"
-Solution: Verify MONGO_URI string is correct
-Check IP whitelist in MongoDB Atlas
-Ensure network allows connections
----
-Support & Contribution
-For issues or feature requests:
-Check existing issues on GitHub
-Create detailed bug reports with:
-Steps to reproduce
-Expected vs actual behavior
-Environment info (OS, browser, Node version)
-For features, explain use case and value
----
-License
-This project is open source. Check LICENSE file for details.
----
-Happy Reporting! 🚀
-For questions or clarifications about any component, refer to the inline code comments and the specific file documentation above.
+Nominatim is an OpenStreetMap-based geocoding service that converts geographical coordinates into human-readable addresses.
+- Cost-effective: Free public API without an API key, subject to its usage policy.
+- Reverse geocoding: Converts latitude and longitude into meaningful location information.
+- Structured address components: Provides information such as village, city, district, state, and postal code.
+- Authority identification: Helps the system determine the relevant administrative region.
+- Fallback mechanism: Provides an alternative when Google Maps services are unavailable.
+- Open-source ecosystem: Reduces dependency on proprietary mapping services.
+Limitation: The public Nominatim API has a maximum usage limit of one request per second. Caching, request throttling, and alternative providers should be considered for large-scale deployment.
+Why Firebase Authentication and Firestore?
+Firebase Authentication manages user identity, while Firestore stores user profiles and related information.
+- Secure authentication: Handles user registration, login, and identity verification.
+- Token-based security: Firebase ID tokens allow the backend to verify authenticated requests.
+- Reduced development complexity: Eliminates the need to build an authentication system from scratch.
+- Automatic scalability: Firestore can accommodate a growing number of users.
+- Role-based access: Supports different permissions for citizens, administrators, and workers through properly configured security rules and backend authorization.
+- Real-time capabilities: Supports future features requiring immediate data synchronization.
+Why MongoDB for Complaint Management?
+MongoDB was selected as the primary database for storing and managing civic complaints.
+- Flexible schema: Different complaint categories can contain different types of information.
+- Document-based storage: Stores complaint details, AI analysis, resolution evidence, and status history.
+- Nested documents: Simplifies the management of complaint timelines and updates.
+- Geospatial capabilities: Supports location-based searches and nearby complaint identification.
+- Scalability: Can handle increasing complaint volumes.
+- Cloud database management: MongoDB Atlas provides managed database infrastructure and backup options.
+- Easy backend integration: Works effectively with Node.js, Express.js, and Mongoose.
+Why Context API Instead of Redux?
+React Context API was selected to manage shared application state, particularly authentication information.
+- Lightweight solution: Avoids unnecessary state management complexity.
+- Built-in React feature: Does not require an additional state management library.
+- Centralized authentication: Makes user information accessible across components.
+- Reduced prop drilling: Eliminates the need to manually pass authentication data through multiple components.
+- Easy maintenance: Makes the codebase easier for team members to understand.
+- Suitable for project requirements: The current application does not require the advanced state management capabilities of Redux.
+Redux Toolkit or another dedicated state management library can be considered if the application becomes significantly more complex.
+2. Future Enhancement Ideas
+The following enhancements can improve the scalability, accessibility, reliability, and overall effectiveness of Civic Reporter.
+2.1 Real-Time Complaint Updates
+- Implement WebSocket or Socket.IO for live complaint status updates.
+- Automatically refresh administrative dashboards when new complaints arrive.
+- Send push notifications when complaints are assigned, updated, or resolved.
+- Notify citizens when authorities respond to their complaints.
+2.2 Advanced Analytics and Reporting
+- Department-wise performance dashboards.
+- Average complaint resolution time.
+- Complaint category and severity distribution.
+- Geographic heatmaps to identify frequently affected areas.
+- Pending and overdue complaint analysis.
+- Downloadable monthly performance reports.
+- Worker and authority performance monitoring.
+2.3 Dedicated Mobile Application
+- Develop a cross-platform mobile application using React Native.
+- Enable direct camera integration for complaint reporting.
+- Automatically capture GPS coordinates with user permission.
+- Allow users to save complaint drafts without internet connectivity.
+- Synchronize offline complaints when connectivity is restored.
+- Provide mobile push notifications and complaint tracking.
+2.4 Advanced AI and Machine Learning
+- Improve before-and-after image comparison for resolution verification.
+- Introduce specialized machine learning models trained on civic issue datasets.
+- Improve duplicate complaint detection using image, text, and location similarity.
+- Identify seasonal patterns, such as increased potholes during monsoon periods.
+- Automatically recommend complaint priorities based on severity, location, and public impact.
+- Improve detection of manipulated, reused, or AI-generated images.
+- Introduce human verification for low-confidence AI predictions.
+2.5 Gamification and Citizen Engagement
+- Award badges to active and responsible citizens.
+- Introduce city-wise contribution leaderboards.
+- Implement a reward system for verified and meaningful reports.
+- Recognize citizens contributing to community improvement.
+- Encourage users to upvote existing complaints instead of creating duplicate reports.
+Safeguards should be implemented to prevent spam and misuse of the reward system.
+2.6 Multi-Language User Interface
+- Translate the entire application interface into regional languages.
+- Support English, Hindi, Marathi, and additional Indian languages.
+- Provide multilingual complaint submission and status updates.
+- Introduce voice-based complaint reporting.
+- Improve accessibility for citizens with limited technical knowledge.
+2.7 Government and Authority Integration
+- Establish direct API connections with municipal and government systems where available.
+- Automatically submit complaints to the appropriate government departments.
+- Synchronize complaint status between Civic Reporter and authority systems.
+- Introduce automatic escalation for unresolved complaints.
+- Generate standardized reports for government officials.
+- Implement configurable resolution deadlines for different complaint categories.
+2.8 Video-Based Complaint Reporting
+- Allow citizens to upload short videos as complaint evidence.
+- Extract important frames from uploaded videos.
+- Use AI to analyze selected frames and identify civic issues.
+- Support video evidence for complex infrastructure problems.
+- Implement video compression to reduce storage and bandwidth requirements.
+2.9 Security and Privacy Improvements
+- Implement API rate limiting to prevent abuse.
+- Introduce detailed administrative audit logs.
+- Strengthen role-based access control.
+- Automatically blur sensitive information such as faces and vehicle number plates.
+- Implement secure media upload validation.
+- Introduce automated security testing and vulnerability monitoring.
+- Establish data retention and deletion policies.
+2.10 Performance and Scalability
+- Introduce Redis caching for frequently accessed information.
+- Implement background job queues for AI processing.
+- Optimize database queries using appropriate indexes.
+- Introduce pagination for large complaint datasets.
+- Implement load balancing as application traffic increases.
+- Introduce automated CI/CD pipelines for testing and deployment.
+- Monitor API performance, server health, and application errors.
+3. Troubleshooting Guide
+This section describes common technical issues, their possible causes, and recommended solutions.
+Issue 1: Unauthorized – Token Verification Failed
+Possible causes:
+- Firebase authentication token has expired.
+- Authorization header is missing or incorrectly formatted.
+- Firebase Admin SDK is incorrectly configured.
+- Frontend and backend are connected to different Firebase projects.
+Recommended solutions:
+- Ensure the user is properly authenticated.
+- Refresh the Firebase ID token.
+- Verify the authorization header format:
+Authorization: Bearer <token>
+- Check Firebase Admin SDK credentials.
+- Ensure both frontend and backend use the same Firebase project.
+Issue 2: Image Upload Failure
+Possible causes:
+- Invalid Cloudinary credentials.
+- Image exceeds the configured upload size limit.
+- Unsupported image format.
+- Network connectivity or CORS configuration issues.
+Recommended solutions:
+- Verify Cloudinary credentials in the .env file.
+- Ensure the uploaded image is within the configured size limit of 25 MB, subject to provider limits.
+- Verify that the image format is supported.
+- Check upload presets and CORS configuration where applicable.
+- Inspect backend logs for detailed upload errors.
+Issue 3: Automatic Authority Detection Not Working
+Possible causes:
+- Nominatim API rate limit has been exceeded.
+- Invalid latitude or longitude values.
+- Incomplete administrative address information.
+- Temporary geocoding service unavailability.
+Recommended solutions:
+- Validate geographical coordinates before making API requests.
+- Introduce delays between consecutive requests.
+- Cache previously retrieved location information.
+- Use an alternative geocoding provider when necessary.
+- Allow users to manually select the appropriate authority.
+Issue 4: Gemini API Returns an Error
+Possible causes:
+- Invalid or expired API key.
+- API quota or rate limit exceeded.
+- Unsupported image format.
+- Incorrect request structure.
+- Temporary AI service unavailability.
+Recommended solutions:
+- Verify the GEMINI_API_KEY environment variable.
+- Ensure the required Gemini API is enabled.
+- Check API usage and available quota.
+- Validate the image and request payload.
+- Use the existing automatic retry mechanism for temporary failures.
+- Implement exponential backoff to avoid repeated immediate requests.
+Issue 5: MongoDB Connection Failure
+Possible causes:
+- Incorrect MongoDB connection string.
+- Invalid database credentials.
+- IP address is not permitted by MongoDB Atlas.
+- Network connectivity problems.
+Recommended solutions:
+- Verify the MONGO_URI environment variable.
+- Check database username and password.
+- Verify the MongoDB Atlas Network Access configuration.
+- Ensure the network allows database connections.
+- Review backend connection error logs.
+Issue 6: Incorrect AI Classification
+Possible causes:
+- Blurry or low-quality images.
+- Multiple civic issues appearing in the same image.
+- Insufficient visual information.
+- Incorrect AI interpretation.
+Recommended solutions:
+- Upload a clear image showing the civic issue.
+- Improve AI prompts with category definitions and examples.
+- Validate the AI-generated response before storing it.
+- Introduce manual review for uncertain classifications.
+- Allow authorized administrators to correct incorrect classifications.
+Issue 7: Incorrect Duplicate Complaint Detection
+Possible causes:
+- Similar complaint descriptions referring to different locations.
+- Inaccurate geographical coordinates.
+- Similar-looking images of unrelated civic issues.
+- Inappropriate similarity thresholds.
+Recommended solutions:
+- Combine textual similarity with geographical proximity.
+- Compare image similarity where applicable.
+- Review and adjust duplicate detection thresholds.
+- Allow users to review suggested duplicate complaints before confirming.
+- Avoid automatically rejecting complaints based only on AI similarity.
+4. Support and Contribution
+Civic Reporter welcomes constructive feedback, bug reports, and contributions that improve the platform's functionality, security, and accessibility.
+Reporting Bugs
+Before submitting a bug report, check existing GitHub issues to avoid duplicate reports.
+
+A bug report should include:
+- Clear description of the issue.
+- Steps required to reproduce the issue.
+- Expected and actual behavior.
+- Relevant screenshots or error logs.
+- Environment details, including operating system, browser, and Node.js version.
+Sensitive information such as API keys, authentication tokens, and database credentials must never be included in public bug reports.
+Suggesting New Features
+Feature requests should clearly describe the proposed functionality, the problem it solves, its expected benefits, and its potential impact on the existing system.
+Contribution Guidelines
+Contributors should follow the existing project architecture, maintain consistent coding standards, test their changes, update relevant documentation, and submit pull requests with clear descriptions.
+5. License
+The usage, modification, and distribution of Civic Reporter are governed by the terms specified in the project's LICENSE file.
+
+Users and contributors should review the applicable license before using or distributing the source code.
+6. Project Vision
+Civic Reporter aims to bridge the communication gap between citizens and government authorities by providing an intelligent, transparent, and accessible civic issue management platform.
+
+By combining artificial intelligence, geospatial technology, secure authentication, automated complaint processing, and resolution verification, the platform aims to reduce manual effort, improve accountability, and encourage active citizen participation.
+
+The long-term vision is to develop a scalable digital governance solution that helps authorities resolve civic issues efficiently while enabling citizens to contribute to cleaner, safer, and better-managed communities.
+
+Report smarter. Resolve faster. Build better communities.
+Documentation notes: I have corrected the Nominatim rate-limit statement, added security and scalability enhancements, and expanded the troubleshooting section. Newly suggested functionality is presented as future enhancements rather than implemented features. The exact license type, upload limits, and existing retry implementation should be verified against your source code before publishing this documentation.
