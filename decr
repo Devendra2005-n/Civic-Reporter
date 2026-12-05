@@ -1,0 +1,142 @@
+1. Introduction
+Civic Reporter is an AI-powered web-based civic issue reporting and municipal grievance management platform designed to connect citizens with government authorities through a smart, transparent, and technology-driven system. The primary objective of this project is to simplify the process of reporting public infrastructure problems and help municipal authorities identify, understand, prioritize, and resolve these problems more efficiently.
+
+In our everyday lives, we frequently encounter various civic problems, such as damaged roads, potholes, overflowing garbage bins, broken streetlights, water leakage, drainage problems, and damaged public infrastructure. These issues directly affect public safety, environmental cleanliness, transportation, and the overall quality of life. However, reporting such problems through traditional methods can be complicated and time-consuming. Citizens may need to visit municipal offices, submit written applications, contact different departments, or repeatedly follow up on their complaints. In many cases, they do not receive proper updates about the status of their complaints.
+
+Civic Reporter aims to solve these challenges by introducing a centralized digital platform where citizens can report civic problems directly through their smartphones or computers. Instead of manually describing every detail of a problem, users can upload an image of the affected location. The system uses Artificial Intelligence (AI) to analyze the uploaded image, identify the possible category of the issue, and estimate its severity.
+
+Another important feature is geospatial reporting. Citizens can attach geographical coordinates to their complaints, helping municipal authorities understand exactly where a problem has occurred. This makes the reporting process more accurate and reduces confusion about the location of complaints.
+
+The platform also provides an administrative dashboard through which authorized municipal administrators can view complaints, monitor their progress, manage issue statuses, and analyze reported problems. The overall system aims to establish better communication between citizens and authorities while promoting transparency, accountability, and efficient municipal governance.
+
+The central idea behind Civic Reporter is simple: Make reporting easier for citizens, make decision-making smarter for authorities, and make public spaces better for everyone.
+2. Problem Statement
+Traditional civic complaint management systems often face several challenges that reduce their effectiveness. Citizens may find it difficult to identify the correct department for a particular issue. Even after submitting complaints, they may not know whether their reports have been received, reviewed, or resolved.
+
+Some of the major problems identified are:
+1. Manual complaint registration: Traditional complaint processes frequently require manual applications, phone calls, or physical visits to municipal offices.
+2. Lack of geographical accuracy: Complaints may contain incomplete addresses or unclear location descriptions, making it difficult to identify the exact problem location.
+3. Delayed complaint prioritization: Authorities may receive multiple complaints without an automated mechanism to identify which problems require immediate attention.
+4. Lack of transparency: Citizens may not receive regular information about the progress of their complaints.
+5. Departmental management difficulties: Different civic issues require different municipal departments, and incorrect routing can delay resolution.
+6. Duplicate complaints: Multiple citizens may report the same problem independently, creating unnecessary workload.
+7. Limited analytical capabilities: Traditional systems may not provide sufficient insights into frequently reported issues, affected areas, or departmental performance.
+Civic Reporter addresses these problems by combining AI-based image analysis, geolocation technology, centralized complaint management, and real-time status tracking.
+3. Objectives of the Project
+The main objective of Civic Reporter is to develop an intelligent and accessible platform that improves the communication and coordination between citizens and municipal authorities.
+
+The specific objectives include:
+- To provide a simple digital platform for reporting civic infrastructure problems.
+- To integrate AI-based image classification for identifying different types of civic issues.
+- To estimate the severity and priority of reported problems.
+- To capture and verify geographical information associated with complaints.
+- To automatically organize complaints according to their issue categories.
+- To provide administrators with a centralized complaint management dashboard.
+- To enable citizens to monitor complaint progress.
+- To reduce duplicate complaints through similarity detection.
+- To improve transparency and accountability in municipal administration.
+- To generate useful analytical information for better urban planning and resource allocation.
+4. Proposed System and Working Methodology
+Civic Reporter follows a systematic workflow that connects citizens, artificial intelligence services, geographical information systems, and municipal administrators.
+
+
+
+
+
+
+
+
+devpost.com
+
+
+The working methodology consists of the following stages.
+
+Step 1: User Registration and Authentication
+
+Citizens first access the Civic Reporter website and create an account using the registration system. Existing users can log in using their credentials. Authentication helps identify registered users and maintain a connection between citizens and their submitted complaints.
+
+Step 2: Civic Issue Reporting
+
+After logging in, citizens can access the reporting interface. They can report different types of public problems, including:
+- Road damage and potholes.
+- Garbage accumulation and improper waste disposal.
+- Broken or non-functional streetlights.
+- Water leakage and pipeline damage.
+- Drainage blockages.
+- Other public infrastructure problems.
+The citizen uploads a photograph of the affected area and can provide an additional description explaining the problem.
+
+Step 3: Image-Based AI Analysis
+
+One of the major components of Civic Reporter is its AI-powered image analysis system.
+
+When a citizen uploads an image, the backend sends the image to an AI model for analysis. The model examines the visual information and attempts to identify the type of civic problem.
+
+For example:
+- An image containing a damaged road may be classified as a pothole issue.
+- An image showing overflowing waste may be classified as a garbage-management issue.
+- An image showing a damaged streetlight may be identified as an electrical infrastructure problem.
+- An image containing visible water leakage may be classified as a water-supply issue.
+The AI model can also provide an estimated severity level based on the visible condition of the problem.
+
+This helps reduce the need for citizens to manually select every technical detail of their complaint.
+
+Step 4: Geolocation and Location Verification
+
+Geolocation is another important component of the platform.
+
+Civic Reporter uses geographical information to identify where a particular issue has occurred. A complaint can be associated with latitude and longitude coordinates, allowing administrators to understand its physical location.
+
+The geographical information can be used to display complaints on an interactive map. This makes it easier to identify affected areas and understand the distribution of civic problems.
+
+Location verification can also help identify suspicious or incorrectly located complaints. However, GPS coordinates alone cannot prove that an uploaded photograph was captured at that exact location. Stronger verification may require timestamp checks, image metadata, location consistency checks, or additional field verification.
+
+Step 5: Complaint Generation and Storage
+
+After image analysis and location processing, the system prepares structured complaint information.
+
+A complaint record may contain:
+- Unique complaint ID.
+- Citizen information.
+- Uploaded image.
+- AI-detected issue category.
+- Estimated severity.
+- Location coordinates.
+- Complaint description.
+- Submission date and time.
+- Current complaint status.
+- Assigned department.
+The information is stored in the database so that it can be accessed later by authorized users and administrators.
+
+Step 6: Administrative Review
+
+Municipal administrators can access a centralized dashboard to view submitted complaints.
+
+They can examine uploaded images, review AI-generated classifications, verify the location, and decide the appropriate action. Administrators can update complaint statuses according to the progress of the resolution process.
+
+Step 7: Complaint Resolution and Tracking
+
+Once a complaint has been accepted, its status can be updated through different stages:
+1. Submitted – The complaint has been registered.
+2. In Progress – The complaint is being investigated or resolved.
+3. Resolved – The responsible authority has completed the work.
+Citizens can monitor these updates through their dashboard.
+
+This workflow creates a more organized complaint management process and helps improve communication between citizens and authorities.
+5. Major Features of Civic Reporter
+5.1 AI-Powered Civic Issue Detection
+The AI image analysis feature helps identify civic problems from uploaded photographs. It reduces manual classification efforts and supports faster complaint processing.
+
+The system is designed to support multiple issue categories rather than focusing on only one type of infrastructure problem.
+5.2 Automatic Severity Classification
+Not every civic issue requires the same level of attention. A small road crack and a dangerous pothole should not necessarily receive equal priority.
+
+Civic Reporter introduces AI-assisted severity classification to help distinguish between low-, medium-, and high-priority problems.
+
+For example:
+Severity	Example
+Low	Minor road damage
+Medium	Large garbage accumulation
+High	Dangerous pothole or major water leakage
+
+These are illustrative categories. Actual severity should be verified using suitable rules and, where necessary, human review.
