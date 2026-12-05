@@ -1,4 +1,4 @@
-🏙️ Civic Reporter - Complete Project Documentation
+🏙️ Civic Reporter - Complete Project Document
 > **An AI-powered civic complaint system** that revolutionizes how citizens report urban infrastructure issues. Upload a photo, AI auto-detects the problem, generates formal complaints, routes to appropriate authorities, and tracks resolution status in real-time.
 ---
 📚 Table of Contents
