@@ -204,13 +204,15 @@ const AboutUs = () => {
   return (
     <div className="min-h-screen bg-[#F9FAFB] text-[#334155]">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#F0F9FF] via-white to-[#E0F2FE]/60 border-b border-[#E5E7EB]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 text-center">
+      <section className="relative overflow-hidden bg-[#0F172A] text-white border-b border-slate-800">
+        <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#0284C7]/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-cyan-400/20 blur-3xl" />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45 }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#BAE6FD] text-[#0284C7] text-xs font-semibold shadow-2xs mb-6"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[#7DD3FC] text-xs font-semibold mb-6"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>About Civic Reporter</span>
@@ -220,16 +222,19 @@ const AboutUs = () => {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.05 }}
-            className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0F172A] max-w-3xl mx-auto leading-tight"
+            className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white max-w-3xl mx-auto leading-tight"
           >
-            Bridging Citizens and Municipal Authorities Through AI
+            Bridging Citizens and Municipal Authorities{' '}
+            <span className="bg-gradient-to-r from-[#38BDF8] to-cyan-300 bg-clip-text text-transparent">
+              Through AI
+            </span>
           </motion.h1>
 
           <motion.p
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.1 }}
-            className="mt-5 text-base sm:text-lg text-[#475569] max-w-2xl mx-auto leading-relaxed"
+            className="mt-5 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed"
           >
             Civic Reporter empowers communities to report urban infrastructure issues effortlessly,
             turning everyday observations into verified, actionable complaints routed directly to
@@ -244,14 +249,14 @@ const AboutUs = () => {
           >
             <Link
               to="/submit"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#0284C7] text-white font-semibold text-sm hover:bg-[#0369A1] transition-colors shadow-xs"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#0284C7] text-white font-semibold text-sm hover:bg-[#0369A1] transition-colors shadow-lg shadow-[#0284C7]/25"
             >
               <span>Report an Issue</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
             <a
               href="#team"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-white text-[#0F172A] font-semibold text-sm border border-[#E5E7EB] hover:border-[#BAE6FD] hover:text-[#0284C7] transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-white/10 backdrop-blur-md text-white font-semibold text-sm border border-white/20 hover:bg-white/20 transition-colors"
             >
               <Users className="w-4 h-4" />
               <span>Meet Our Team</span>
@@ -261,7 +266,7 @@ const AboutUs = () => {
       </section>
 
       {/* Stats Strip */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-10">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-10">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {stats.map((stat, idx) => (
             <motion.div
@@ -270,10 +275,12 @@ const AboutUs = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.3, delay: idx * 0.05 }}
-              whileHover={{ y: -3 }}
-              className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm hover:border-[#BAE6FD] hover:shadow-md transition-all text-center"
+              whileHover={{ y: -4 }}
+              className="bg-white/85 backdrop-blur-md rounded-2xl border border-[#E5E7EB] p-5 shadow-md hover:border-[#38BDF8] hover:shadow-lg transition-all text-center"
             >
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0284C7]">{stat.value}</div>
+              <div className="text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-[#0284C7] to-cyan-500 bg-clip-text text-transparent">
+                {stat.value}
+              </div>
               <div className="mt-1 text-xs sm:text-sm font-bold text-[#0F172A]">{stat.label}</div>
               <p className="mt-1 text-[11px] sm:text-xs text-[#64748B] leading-snug">{stat.detail}</p>
             </motion.div>
@@ -462,61 +469,64 @@ const AboutUs = () => {
       </section>
 
       {/* Meet the Team */}
-      <section id="team" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-16 scroll-mt-20">
-        <div className="text-center mb-10">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">Meet Our Team</h2>
-          <p className="mt-2 text-sm sm:text-base text-[#64748B]">
-            Click any card to view full details about the developers behind Civic Reporter.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
-          {teamMembers.map((member, idx) => (
-            <motion.button
-              key={member.name}
-              type="button"
-              onClick={() => setSelectedMember(member)}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.35, delay: idx * 0.05 }}
-              whileHover={{ y: -5 }}
-              className="group text-left bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden shadow-xs hover:shadow-xl hover:border-[#BAE6FD] transition-all flex flex-col cursor-pointer"
-            >
-              <div className="relative w-full aspect-[4/3] bg-[#F1F5F9] overflow-hidden flex items-center justify-center">
-                <img
-                  src={member.image}
-                  alt={member.name}
-                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    e.currentTarget.nextElementSibling.style.display = 'flex';
-                  }}
-                />
-                <span
-                  style={{ display: 'none' }}
-                  className="w-full h-full items-center justify-center text-4xl font-bold text-[#0284C7] bg-[#E0F2FE]"
-                >
-                  {member.initials}
-                </span>
-                <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end p-3">
-                  <span className="text-[11px] font-semibold text-white bg-black/50 backdrop-blur-xs px-2.5 py-1 rounded-full">
-                    View profile
+      <section id="team" className="relative overflow-hidden bg-[#0F172A] text-white py-16 sm:py-20 mb-14 sm:mb-16 scroll-mt-16">
+        <div className="pointer-events-none absolute top-0 left-1/4 w-96 h-96 rounded-full bg-[#0284C7]/15 blur-3xl" />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white">Meet Our Team</h2>
+            <p className="mt-2 text-sm sm:text-base text-slate-300">
+              Click any card to view full details about the developers behind Civic Reporter.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
+            {teamMembers.map((member, idx) => (
+              <motion.button
+                key={member.name}
+                type="button"
+                onClick={() => setSelectedMember(member)}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.35, delay: idx * 0.05 }}
+                whileHover={{ y: -5 }}
+                className="group text-left bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 overflow-hidden shadow-lg hover:border-[#38BDF8]/60 hover:bg-white/10 transition-all flex flex-col cursor-pointer"
+              >
+                <div className="relative w-full aspect-[4/3] bg-slate-800 overflow-hidden flex items-center justify-center">
+                  <img
+                    src={member.image}
+                    alt={member.name}
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.nextElementSibling.style.display = 'flex';
+                    }}
+                  />
+                  <span
+                    style={{ display: 'none' }}
+                    className="w-full h-full items-center justify-center text-4xl font-bold text-[#7DD3FC] bg-slate-800"
+                  >
+                    {member.initials}
                   </span>
+                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end p-3">
+                    <span className="text-[11px] font-semibold text-white bg-black/50 backdrop-blur-xs px-2.5 py-1 rounded-full">
+                      View profile
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <div className="p-6 text-center flex-1 flex flex-col w-full">
-                <h3 className="text-lg font-bold text-[#0F172A] leading-snug">
-                  {member.name}
-                </h3>
-                <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-[#0284C7]">
-                  {member.role}
-                </p>
-                <p className="mt-3 text-sm text-[#475569] leading-relaxed">
-                  {member.bio}
-                </p>
-              </div>
-            </motion.button>
-          ))}
+                <div className="p-6 text-center flex-1 flex flex-col w-full">
+                  <h3 className="text-lg font-bold text-white leading-snug">
+                    {member.name}
+                  </h3>
+                  <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-[#38BDF8]">
+                    {member.role}
+                  </p>
+                  <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+                    {member.bio}
+                  </p>
+                </div>
+              </motion.button>
+            ))}
+          </div>
         </div>
       </section>
 
