@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Shield,
   Camera,
@@ -11,7 +12,20 @@ import {
   Globe,
   Clock,
   FileText,
+  ChevronDown,
+  X,
+  Sparkles,
+  Wrench,
+  Building2,
+  UserCheck,
 } from 'lucide-react';
+
+const stats = [
+  { label: 'AI Issue Classes', value: '12+', detail: 'Potholes, garbage, drainage, streetlights & more' },
+  { label: 'Indian Languages', value: '13+', detail: 'English, Hindi, Marathi & regional support' },
+  { label: 'Role Portals', value: '4', detail: 'Citizens, Admins, Authorities & Field Workers' },
+  { label: 'Resolution Flow', value: 'Real-Time', detail: 'Live timeline tracking with proof images' },
+];
 
 const features = [
   {
@@ -53,10 +67,92 @@ const features = [
 ];
 
 const steps = [
-  { number: '01', title: 'Capture', text: 'Take a geotagged photo of the civic issue.' },
-  { number: '02', title: 'Analyze', text: 'AI detects the problem, severity, and generates a formal letter.' },
-  { number: '03', title: 'Route', text: 'The complaint is sent to the right local authority automatically.' },
-  { number: '04', title: 'Resolve', text: 'Track progress in real time until the issue is verified as fixed.' },
+  {
+    number: '01',
+    title: 'Capture',
+    text: 'Take a geotagged photo of the civic issue.',
+    detail: 'Use the built-in geotag camera or upload a photo with GPS coordinates automatically attached for accurate pinpointing.',
+  },
+  {
+    number: '02',
+    title: 'Analyze',
+    text: 'AI detects the problem, severity, and generates a formal letter.',
+    detail: 'Our ONNX vision model and Gemini AI verify the image is a real civic issue, classify it, and draft a properly addressed complaint.',
+  },
+  {
+    number: '03',
+    title: 'Route',
+    text: 'The complaint is sent to the right local authority automatically.',
+    detail: 'Reverse geocoding maps the location to the responsible Gram Panchayat, Municipal Council, or Corporation with no guesswork.',
+  },
+  {
+    number: '04',
+    title: 'Resolve',
+    text: 'Track progress in real time until the issue is verified as fixed.',
+    detail: 'Authorities assign field workers who upload after-fix proof photos. Citizens get live status updates from Pending to Resolved.',
+  },
+];
+
+const roleTabs = [
+  {
+    id: 'citizens',
+    label: 'For Citizens',
+    icon: UserCheck,
+    title: 'Effortless reporting with full transparency',
+    points: [
+      'Report civic issues with just a photo and map location.',
+      'Auto-generated formal complaint letters in your preferred language.',
+      'Upvote nearby issues to raise priority in your community.',
+      'Download PDF letters and track every status update in real time.',
+    ],
+  },
+  {
+    id: 'authorities',
+    label: 'For Authorities',
+    icon: Building2,
+    title: 'Structured, AI-verified complaints ready for action',
+    points: [
+      'Filter complaints by severity, category, and geographic area.',
+      'View interactive maps showing issue hotspots across wards.',
+      'Verify, reject, or assign complaints to field workers directly.',
+      'Review analytics charts and maintain a complete audit trail.',
+    ],
+  },
+  {
+    id: 'workers',
+    label: 'For Field Workers',
+    icon: Wrench,
+    title: 'Clear assignments and simple resolution proof',
+    points: [
+      'Receive assigned complaints with exact GPS coordinates and photos.',
+      'Update task status directly from the dedicated worker dashboard.',
+      'Upload after-resolution proof images for AI & admin verification.',
+      'Close the loop quickly so citizens see real results on the ground.',
+    ],
+  },
+];
+
+const faqs = [
+  {
+    question: 'Do I need to write a formal complaint letter myself?',
+    answer:
+      'No. Once you upload a photo and select the location, AI automatically detects the issue type, assesses severity, and drafts a formal complaint letter addressed to the right authority.',
+  },
+  {
+    question: 'How does Civic Reporter know which authority to notify?',
+    answer:
+      'It uses GPS coordinates and reverse geocoding to determine whether the location falls under a Gram Panchayat, Municipal Council, or Municipal Corporation.',
+  },
+  {
+    question: 'Can I track my complaint after submitting it?',
+    answer:
+      'Yes. Every complaint has a live timeline showing status changes (Pending, In Progress, Resolved), admin remarks, and proof images once resolved.',
+  },
+  {
+    question: 'Which languages are supported?',
+    answer:
+      'The platform supports English, Hindi, Marathi, and 13+ Indian languages for viewing and generating complaint letters.',
+  },
 ];
 
 const teamMembers = [
@@ -98,6 +194,13 @@ const teamMembers = [
 ];
 
 const AboutUs = () => {
+  const [activeStep, setActiveStep] = useState(0);
+  const [activeTab, setActiveTab] = useState('citizens');
+  const [openFaq, setOpenFaq] = useState(0);
+  const [selectedMember, setSelectedMember] = useState(null);
+
+  const currentRole = roleTabs.find((tab) => tab.id === activeTab) || roleTabs[0];
+
   return (
     <div className="min-h-screen bg-[#F9FAFB] text-[#334155]">
       {/* Hero Section */}
@@ -109,7 +212,7 @@ const AboutUs = () => {
             transition={{ duration: 0.45 }}
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#BAE6FD] text-[#0284C7] text-xs font-semibold shadow-2xs mb-6"
           >
-            <Shield className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5" />
             <span>About Civic Reporter</span>
           </motion.div>
 
@@ -132,6 +235,49 @@ const AboutUs = () => {
             turning everyday observations into verified, actionable complaints routed directly to
             the right authorities.
           </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.15 }}
+            className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3"
+          >
+            <Link
+              to="/submit"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#0284C7] text-white font-semibold text-sm hover:bg-[#0369A1] transition-colors shadow-xs"
+            >
+              <span>Report an Issue</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <a
+              href="#team"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-white text-[#0F172A] font-semibold text-sm border border-[#E5E7EB] hover:border-[#BAE6FD] hover:text-[#0284C7] transition-colors"
+            >
+              <Users className="w-4 h-4" />
+              <span>Meet Our Team</span>
+            </a>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Stats Strip */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-10">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {stats.map((stat, idx) => (
+            <motion.div
+              key={stat.label}
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.3, delay: idx * 0.05 }}
+              whileHover={{ y: -3 }}
+              className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm hover:border-[#BAE6FD] hover:shadow-md transition-all text-center"
+            >
+              <div className="text-2xl sm:text-3xl font-extrabold text-[#0284C7]">{stat.value}</div>
+              <div className="mt-1 text-xs sm:text-sm font-bold text-[#0F172A]">{stat.label}</div>
+              <p className="mt-1 text-[11px] sm:text-xs text-[#64748B] leading-snug">{stat.detail}</p>
+            </motion.div>
+          ))}
         </div>
       </section>
 
@@ -143,7 +289,7 @@ const AboutUs = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.4 }}
-            className="bg-white rounded-2xl border border-[#E5E7EB] p-7 shadow-xs"
+            className="bg-white rounded-2xl border border-[#E5E7EB] p-7 shadow-xs hover:border-[#BAE6FD] transition-colors"
           >
             <div className="w-10 h-10 rounded-xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center mb-4">
               <CheckCircle2 className="w-5 h-5" />
@@ -161,10 +307,10 @@ const AboutUs = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.4, delay: 0.08 }}
-            className="bg-white rounded-2xl border border-[#E5E7EB] p-7 shadow-xs"
+            className="bg-white rounded-2xl border border-[#E5E7EB] p-7 shadow-xs hover:border-[#BAE6FD] transition-colors"
           >
             <div className="w-10 h-10 rounded-xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center mb-4">
-              <Users className="w-5 h-5" />
+              <Shield className="w-5 h-5" />
             </div>
             <h2 className="text-xl font-bold text-[#0F172A] mb-2">Our Vision</h2>
             <p className="text-[#475569] leading-relaxed text-sm sm:text-base">
@@ -176,38 +322,115 @@ const AboutUs = () => {
         </div>
       </section>
 
-      {/* How It Works */}
+      {/* Interactive How It Works */}
       <section className="bg-white border-y border-[#E5E7EB] py-14 sm:py-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">How It Works</h2>
             <p className="mt-2 text-sm sm:text-base text-[#64748B]">
-              Four simple steps from spotting an issue to seeing it resolved.
+              Click any step below to explore how a report moves from photo to resolution.
             </p>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {steps.map((step, idx) => (
-              <motion.div
-                key={step.number}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: idx * 0.06 }}
-                className="p-5 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB]"
-              >
-                <span className="text-xs font-bold text-[#0284C7] bg-[#E0F2FE] px-2.5 py-1 rounded-full">
-                  Step {step.number}
-                </span>
-                <h3 className="mt-3 text-lg font-bold text-[#0F172A]">{step.title}</h3>
-                <p className="mt-1.5 text-sm text-[#475569] leading-relaxed">{step.text}</p>
-              </motion.div>
-            ))}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {steps.map((step, idx) => {
+              const isSelected = activeStep === idx;
+              return (
+                <button
+                  key={step.number}
+                  type="button"
+                  onClick={() => setActiveStep(idx)}
+                  className={`text-left p-5 rounded-xl border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#F0F9FF] border-[#0284C7] shadow-sm ring-1 ring-[#0284C7]/20'
+                      : 'bg-[#F9FAFB] border-[#E5E7EB] hover:border-[#BAE6FD]'
+                  }`}
+                >
+                  <span
+                    className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+                      isSelected ? 'bg-[#0284C7] text-white' : 'bg-[#E0F2FE] text-[#0284C7]'
+                    }`}
+                  >
+                    Step {step.number}
+                  </span>
+                  <h3 className="mt-3 text-lg font-bold text-[#0F172A]">{step.title}</h3>
+                  <p className="mt-1.5 text-sm text-[#475569] leading-relaxed">{step.text}</p>
+                </button>
+              );
+            })}
           </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeStep}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+              className="mt-6 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] p-5 text-sm sm:text-base text-[#0F172A]"
+            >
+              <span className="font-bold text-[#0284C7]">
+                Step {steps[activeStep].number} — {steps[activeStep].title}:
+              </span>{' '}
+              {steps[activeStep].detail}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </section>
 
-      {/* Key Features */}
+      {/* Interactive Role Tabs */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+        <div className="text-center mb-8">
+          <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">Built for Everyone</h2>
+          <p className="mt-2 text-sm sm:text-base text-[#64748B]">
+            Switch tabs to see how each role uses Civic Reporter.
+          </p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2 mb-6">
+          {roleTabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-[#0284C7] text-white shadow-sm'
+                    : 'bg-white text-[#334155] border border-[#E5E7EB] hover:border-[#BAE6FD] hover:text-[#0284C7]'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentRole.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.22 }}
+            className="bg-white rounded-2xl border border-[#E5E7EB] p-6 sm:p-8 shadow-xs max-w-3xl mx-auto"
+          >
+            <h3 className="text-lg sm:text-xl font-bold text-[#0F172A] mb-4">
+              {currentRole.title}
+            </h3>
+            <ul className="space-y-3">
+              {currentRole.points.map((point) => (
+                <li key={point} className="flex items-start gap-3 text-sm sm:text-base text-[#475569]">
+                  <CheckCircle2 className="w-5 h-5 text-[#0284C7] shrink-0 mt-0.5" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        </AnimatePresence>
+      </section>
+
+      {/* Key Features */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-16">
         <div className="text-center mb-10">
           <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">What Makes Us Different</h2>
           <p className="mt-2 text-sm sm:text-base text-[#64748B]">
@@ -224,6 +447,7 @@ const AboutUs = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.35, delay: idx * 0.05 }}
+                whileHover={{ y: -4 }}
                 className="bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-xs hover:shadow-md hover:border-[#BAE6FD] transition-all"
               >
                 <div className="w-10 h-10 rounded-xl bg-[#F0F9FF] text-[#0284C7] flex items-center justify-center mb-4">
@@ -238,28 +462,31 @@ const AboutUs = () => {
       </section>
 
       {/* Meet the Team */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-16">
+      <section id="team" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-16 scroll-mt-20">
         <div className="text-center mb-10">
           <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">Meet Our Team</h2>
           <p className="mt-2 text-sm sm:text-base text-[#64748B]">
-            The developers behind Civic Reporter.
+            Click any card to view full details about the developers behind Civic Reporter.
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
           {teamMembers.map((member, idx) => (
-            <motion.div
+            <motion.button
               key={member.name}
+              type="button"
+              onClick={() => setSelectedMember(member)}
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.35, delay: idx * 0.05 }}
-              className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden shadow-xs hover:shadow-lg hover:border-[#BAE6FD] transition-all flex flex-col"
+              whileHover={{ y: -5 }}
+              className="group text-left bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden shadow-xs hover:shadow-xl hover:border-[#BAE6FD] transition-all flex flex-col cursor-pointer"
             >
-              <div className="w-full h-96 sm:h-[26rem] bg-[#E0F2FE] overflow-hidden flex items-center justify-center">
+              <div className="relative w-full aspect-[4/3] bg-[#F1F5F9] overflow-hidden flex items-center justify-center">
                 <img
                   src={member.image}
                   alt={member.name}
-                  className="w-full h-full object-cover object-top"
+                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
                     e.currentTarget.nextElementSibling.style.display = 'flex';
@@ -267,12 +494,17 @@ const AboutUs = () => {
                 />
                 <span
                   style={{ display: 'none' }}
-                  className="w-full h-full items-center justify-center text-4xl font-bold text-[#0284C7]"
+                  className="w-full h-full items-center justify-center text-4xl font-bold text-[#0284C7] bg-[#E0F2FE]"
                 >
                   {member.initials}
                 </span>
+                <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end p-3">
+                  <span className="text-[11px] font-semibold text-white bg-black/50 backdrop-blur-xs px-2.5 py-1 rounded-full">
+                    View profile
+                  </span>
+                </div>
               </div>
-              <div className="p-6 text-center flex-1 flex flex-col">
+              <div className="p-6 text-center flex-1 flex flex-col w-full">
                 <h3 className="text-lg font-bold text-[#0F172A] leading-snug">
                   {member.name}
                 </h3>
@@ -283,8 +515,57 @@ const AboutUs = () => {
                   {member.bio}
                 </p>
               </div>
-            </motion.div>
+            </motion.button>
           ))}
+        </div>
+      </section>
+
+      {/* Interactive FAQ Accordion */}
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-16">
+        <div className="text-center mb-8">
+          <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">Frequently Asked Questions</h2>
+          <p className="mt-2 text-sm sm:text-base text-[#64748B]">
+            Quick answers about how Civic Reporter works.
+          </p>
+        </div>
+        <div className="space-y-3">
+          {faqs.map((faq, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div
+                key={faq.question}
+                className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden shadow-2xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                  className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-sm sm:text-base text-[#0F172A] hover:bg-[#F9FAFB] transition-colors cursor-pointer"
+                >
+                  <span>{faq.question}</span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#0284C7] shrink-0 transition-transform duration-200 ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <p className="px-5 pb-4 text-sm text-[#475569] leading-relaxed border-t border-[#F3F4F6] pt-3">
+                        {faq.answer}
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -313,6 +594,51 @@ const AboutUs = () => {
           </div>
         </div>
       </section>
+
+      {/* Team Member Modal */}
+      <AnimatePresence>
+        {selectedMember && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedMember(null)}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.94, opacity: 0, y: 12 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#E5E7EB]"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedMember(null)}
+                aria-label="Close modal"
+                className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/90 text-[#0F172A] hover:bg-white shadow-md flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <div className="w-full max-h-[60vh] bg-[#F1F5F9] overflow-hidden flex items-center justify-center">
+                <img
+                  src={selectedMember.image}
+                  alt={selectedMember.name}
+                  className="w-full h-full object-contain max-h-[60vh]"
+                />
+              </div>
+              <div className="p-6 text-center">
+                <h3 className="text-xl font-bold text-[#0F172A]">{selectedMember.name}</h3>
+                <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-[#0284C7]">
+                  {selectedMember.role}
+                </p>
+                <p className="mt-3 text-sm text-[#475569] leading-relaxed">{selectedMember.bio}</p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
