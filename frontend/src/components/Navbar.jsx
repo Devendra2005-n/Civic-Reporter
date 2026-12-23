@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { Camera, Home, Map, Activity, ShieldAlert, LogIn, LogOut, User, Menu, X, Shield, User as UserIcon, Bell, Check, Globe, ChevronDown } from 'lucide-react';
+import { Camera, Home, Info, Map, Activity, ShieldAlert, LogIn, LogOut, User, Menu, X, Shield, User as UserIcon, Bell, Check, Globe, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -116,6 +116,11 @@ const Navbar = () => {
           <NavLink to="/" end className={navLinkClass}>
             <Home className="w-4 h-4" />
             <span>{t('nav_home')}</span>
+          </NavLink>
+
+          <NavLink to="/about" className={navLinkClass}>
+            <Info className="w-4 h-4" />
+            <span>About</span>
           </NavLink>
 
           {activeUser && !isAdmin && (
@@ -377,6 +382,9 @@ const Navbar = () => {
 
             <NavLink to="/" end className={navLinkClass} onClick={closeMobile}>
               <Home className="w-4 h-4" /><span>{t('nav_home')}</span>
+            </NavLink>
+            <NavLink to="/about" className={navLinkClass} onClick={closeMobile}>
+              <Info className="w-4 h-4" /><span>About</span>
             </NavLink>
             {activeUser && !isAdmin && (
               <NavLink to="/dashboard" className={navLinkClass} onClick={closeMobile}>

@@ -6,6 +6,7 @@ import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
+import AboutUs from './pages/AboutUs';
 import Submit from './pages/Submit';
 import Dashboard from './pages/Dashboard';
 import Details from './pages/Details';
@@ -36,6 +37,7 @@ const AppRoutes = () => {
     <ErrorBoundary resetKey={location.pathname}>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/about" element={<AboutUs />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/dashboard" element={<Dashboard />} />
