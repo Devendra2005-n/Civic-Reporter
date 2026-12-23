@@ -238,14 +238,14 @@ const AboutUs = () => {
       </section>
 
       {/* Meet the Team */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-16">
         <div className="text-center mb-10">
           <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">Meet Our Team</h2>
           <p className="mt-2 text-sm sm:text-base text-[#64748B]">
             The developers behind Civic Reporter.
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {teamMembers.map((member, idx) => (
             <motion.div
               key={member.name}
@@ -255,7 +255,7 @@ const AboutUs = () => {
               transition={{ duration: 0.35, delay: idx * 0.05 }}
               className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden shadow-xs hover:shadow-lg hover:border-[#BAE6FD] transition-all flex flex-col"
             >
-              <div className="w-full h-72 bg-[#E0F2FE] overflow-hidden flex items-center justify-center">
+              <div className="w-full h-96 sm:h-[26rem] bg-[#E0F2FE] overflow-hidden flex items-center justify-center">
                 <img
                   src={member.image}
                   alt={member.name}
