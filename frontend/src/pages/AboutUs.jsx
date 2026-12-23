@@ -64,31 +64,36 @@ const teamMembers = [
     name: 'Devendra Nimbalkar',
     initials: 'DN',
     image: '/team/devendra.jpeg',
-    role: 'Developer',
+    role: 'Full-Stack Developer & Project Lead',
+    bio: 'Led system architecture, backend API integration, and core workflow coordination across citizen and authority portals.',
   },
   {
     name: 'Om Lad',
     initials: 'OL',
     image: '/team/om.jpeg',
-    role: 'Developer',
+    role: 'AI & ML Engineer',
+    bio: 'Built and integrated automated issue detection, image verification, and smart classification pipelines.',
   },
   {
     name: 'Pranav Yadav',
     initials: 'PY',
     image: '/team/pranav.jpeg',
-    role: 'Developer',
+    role: 'Frontend Developer',
+    bio: 'Crafted responsive user interfaces, interactive dashboards, and smooth user experiences across devices.',
   },
   {
     name: 'Manish Patil',
     initials: 'MP',
     image: '/team/manish.jpeg',
-    role: 'Developer',
+    role: 'Backend & Database Developer',
+    bio: 'Designed database schemas, authentication flows, and reliable REST endpoints for real-time tracking.',
   },
   {
     name: 'Parth Chavan',
     initials: 'PC',
     image: '/team/parth.jpeg',
-    role: 'Developer',
+    role: 'UI/UX & Integration Developer',
+    bio: 'Focused on geolocation mapping, multi-language support, testing, and overall polish of the platform.',
   },
 ];
 
@@ -240,7 +245,7 @@ const AboutUs = () => {
             The developers behind Civic Reporter.
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
           {teamMembers.map((member, idx) => (
             <motion.div
               key={member.name}
@@ -248,13 +253,13 @@ const AboutUs = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.35, delay: idx * 0.05 }}
-              className="bg-white rounded-2xl border border-[#E5E7EB] p-5 text-center shadow-xs hover:shadow-md hover:border-[#BAE6FD] transition-all"
+              className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden shadow-xs hover:shadow-lg hover:border-[#BAE6FD] transition-all flex flex-col"
             >
-              <div className="w-24 h-24 mx-auto rounded-full overflow-hidden bg-[#E0F2FE] border-2 border-[#BAE6FD] flex items-center justify-center mb-4">
+              <div className="w-full h-72 bg-[#E0F2FE] overflow-hidden flex items-center justify-center">
                 <img
                   src={member.image}
                   alt={member.name}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-top"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
                     e.currentTarget.nextElementSibling.style.display = 'flex';
@@ -262,15 +267,22 @@ const AboutUs = () => {
                 />
                 <span
                   style={{ display: 'none' }}
-                  className="w-full h-full items-center justify-center text-xl font-bold text-[#0284C7]"
+                  className="w-full h-full items-center justify-center text-4xl font-bold text-[#0284C7]"
                 >
                   {member.initials}
                 </span>
               </div>
-              <h3 className="text-sm sm:text-base font-bold text-[#0F172A] leading-snug">
-                {member.name}
-              </h3>
-              <p className="mt-1 text-xs font-medium text-[#0284C7]">{member.role}</p>
+              <div className="p-6 text-center flex-1 flex flex-col">
+                <h3 className="text-lg font-bold text-[#0F172A] leading-snug">
+                  {member.name}
+                </h3>
+                <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-[#0284C7]">
+                  {member.role}
+                </p>
+                <p className="mt-3 text-sm text-[#475569] leading-relaxed">
+                  {member.bio}
+                </p>
+              </div>
             </motion.div>
           ))}
         </div>
