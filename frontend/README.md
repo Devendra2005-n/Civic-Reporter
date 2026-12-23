@@ -2294,7 +2294,12 @@ CNN-based classification or YOLO-based object detection may be evaluated dependi
 7. Integrate the trained model with the application backend.
 
 ### Model Output
-
+hwejjhbk
+dwff
+feg
+wef
+wr
+wrw
 The model is expected to provide:
 
 - Predicted civic issue category.
