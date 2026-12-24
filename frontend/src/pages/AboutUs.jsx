@@ -471,7 +471,7 @@ const AboutUs = () => {
       {/* Meet the Team */}
       <section id="team" className="relative overflow-hidden bg-[#0F172A] text-white py-16 sm:py-20 mb-14 sm:mb-16 scroll-mt-16">
         <div className="pointer-events-none absolute top-0 left-1/4 w-96 h-96 rounded-full bg-[#0284C7]/15 blur-3xl" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-white">Meet Our Team</h2>
             <p className="mt-2 text-sm sm:text-base text-slate-300">
@@ -492,7 +492,7 @@ const AboutUs = () => {
                 whileHover={{ y: -5 }}
                 className="group text-left bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 overflow-hidden shadow-lg hover:border-[#38BDF8]/60 hover:bg-white/10 transition-all flex flex-col cursor-pointer"
               >
-                <div className="relative w-full h-80 sm:h-96 bg-slate-800 overflow-hidden flex items-center justify-center">
+                <div className="relative w-full h-56 sm:h-64 bg-slate-800 overflow-hidden flex items-center justify-center">
                   <img
                     src={member.image}
                     alt={member.name}
@@ -530,7 +530,7 @@ const AboutUs = () => {
           </div>
 
           {/* Row 2: Remaining Team Members Centered */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-7 max-w-4xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-7 max-w-3xl mx-auto">
             {teamMembers.slice(3).map((member, idx) => (
               <motion.button
                 key={member.name}
@@ -543,7 +543,7 @@ const AboutUs = () => {
                 whileHover={{ y: -5 }}
                 className="group text-left bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 overflow-hidden shadow-lg hover:border-[#38BDF8]/60 hover:bg-white/10 transition-all flex flex-col cursor-pointer"
               >
-                <div className="relative w-full h-80 sm:h-96 bg-slate-800 overflow-hidden flex items-center justify-center">
+                <div className="relative w-full h-56 sm:h-64 bg-slate-800 overflow-hidden flex items-center justify-center">
                   <img
                     src={member.image}
                     alt={member.name}
