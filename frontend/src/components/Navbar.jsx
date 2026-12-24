@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { Camera, Home, Info, Map, Activity, ShieldAlert, LogIn, LogOut, User, Menu, X, Shield, User as UserIcon, Bell, Check, Globe, ChevronDown } from 'lucide-react';
+import { Camera, Home, Info, Map, Activity, ShieldAlert, LogIn, LogOut, User, Menu, X, Shield, User as UserIcon, Bell, Check, Globe, ChevronDown, Sun, Moon, Trophy } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 import { getNotifications, markNotificationAsRead } from '../services/api';
 import toast from 'react-hot-toast';
 
@@ -15,6 +16,7 @@ const Navbar = () => {
   const activeUser = isWorkerRoute ? null : (showAdminNav ? adminUser : user);
   const activeUserData = isWorkerRoute ? null : (showAdminNav ? adminData : userData);
   const { currentLang, changeLanguage, activeLanguage, languages, t } = useLanguage();
+  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -95,7 +97,7 @@ const Navbar = () => {
     }`;
 
   return (
-    <nav className="sticky top-0 w-full z-50 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB] transition-all">
+    <nav className="sticky top-0 w-full z-50 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-[#E5E7EB] dark:border-slate-800 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <NavLink to="/" className="flex items-center space-x-2.5" onClick={closeMobile}>
           <div className="w-9 h-9 rounded-lg bg-[#0284C7] flex items-center justify-center text-white shadow-xs">
@@ -121,6 +123,11 @@ const Navbar = () => {
           <NavLink to="/about" className={navLinkClass}>
             <Info className="w-4 h-4" />
             <span>About</span>
+          </NavLink>
+
+          <NavLink to="/leaderboard" className={navLinkClass}>
+            <Trophy className="w-4 h-4" />
+            <span>Leaderboard</span>
           </NavLink>
 
           {activeUser && !isAdmin && (
@@ -165,7 +172,42 @@ const Navbar = () => {
             </NavLink>
           )}
 
-          <div className="w-px h-5 bg-[#E5E7EB] mx-1.5" />
+          <div className="w-px h-5 bg-[#E5E7EB] dark:bg-slate-700 mx-1.5" />
+
+          {/* Animated Dark Mode Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="relative w-9 h-9 rounded-lg border border-[#E5E7EB] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#334155] dark:text-amber-300 hover:border-[#0284C7] hover:text-[#0284C7] dark:hover:text-amber-200 flex items-center justify-center transition-colors cursor-pointer overflow-hidden"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {isDark ? (
+                <motion.span
+                  key="sun"
+                  initial={{ rotate: -90, scale: 0.4, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: 90, scale: 0.4, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex items-center justify-center"
+                >
+                  <Sun className="w-4 h-4" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="moon"
+                  initial={{ rotate: 90, scale: 0.4, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: -90, scale: 0.4, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex items-center justify-center"
+                >
+                  <Moon className="w-4 h-4" />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </button>
 
           {/* Language Selector Dropdown */}
           <div className="relative" ref={langMenuRef}>
@@ -386,6 +428,17 @@ const Navbar = () => {
             <NavLink to="/about" className={navLinkClass} onClick={closeMobile}>
               <Info className="w-4 h-4" /><span>About</span>
             </NavLink>
+            <NavLink to="/leaderboard" className={navLinkClass} onClick={closeMobile}>
+              <Trophy className="w-4 h-4" /><span>Leaderboard</span>
+            </NavLink>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-full flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-medium text-[#334155] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-[#0284C7]" />}
+              <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+            </button>
             {activeUser && !isAdmin && (
               <NavLink to="/dashboard" className={navLinkClass} onClick={closeMobile}>
                 <Map className="w-4 h-4" /><span>{t('nav_dashboard')}</span>

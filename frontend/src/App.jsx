@@ -2,11 +2,13 @@ import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
+import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
 import AboutUs from './pages/AboutUs';
+import Leaderboard from './pages/Leaderboard';
 import Submit from './pages/Submit';
 import Dashboard from './pages/Dashboard';
 import Details from './pages/Details';
@@ -38,6 +40,7 @@ const AppRoutes = () => {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<AboutUs />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/dashboard" element={<Dashboard />} />
@@ -83,20 +86,22 @@ function App() {
     <ErrorBoundary>
       <Router>
         <ScrollToTop />
-        <LanguageProvider>
-          <AuthProvider>
-            <SmoothScroll>
-              <div className="relative min-h-screen bg-[#F9FAFB] text-[#334155] font-sans selection:bg-[#E0F2FE] selection:text-[#0284C7] overflow-x-hidden">
-                
-                <Navbar />
-                
-                <main className="relative z-10 w-full h-full">
-                  <AppRoutes />
-                </main>
-              </div>
-            </SmoothScroll>
-          </AuthProvider>
-        </LanguageProvider>
+        <ThemeProvider>
+          <LanguageProvider>
+            <AuthProvider>
+              <SmoothScroll>
+                <div className="relative min-h-screen bg-[#F9FAFB] dark:bg-[#0B1120] text-[#334155] dark:text-slate-200 font-sans selection:bg-[#E0F2FE] selection:text-[#0284C7] overflow-x-hidden transition-colors duration-300">
+                  
+                  <Navbar />
+                  
+                  <main className="relative z-10 w-full h-full">
+                    <AppRoutes />
+                  </main>
+                </div>
+              </SmoothScroll>
+            </AuthProvider>
+          </LanguageProvider>
+        </ThemeProvider>
       </Router>
     </ErrorBoundary>
   );
