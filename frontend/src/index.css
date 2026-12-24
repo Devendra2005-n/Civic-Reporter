@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   /* Brand - Sky & Slate Design System */
@@ -82,6 +83,18 @@
     min-height: 100vh;
     font-family: var(--font-family-primary);
     line-height: 1.5;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  .dark {
+    --background: #0B1120;
+    --surface: #0F172A;
+    --surface-secondary: #1E293B;
+    --border: #1E293B;
+    --border-strong: #334155;
+    --text-primary: #F8FAFC;
+    --text-secondary: #CBD5E1;
+    --text-muted: #94A3B8;
   }
 
   h1, h2, h3, h4, h5, h6 {
