@@ -287,11 +287,10 @@ const Leaderboard = () => {
                       key={opt.id}
                       type="button"
                       onClick={() => setSortBy(opt.id)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                        active
-                          ? 'bg-[#0284C7] text-white shadow-sm'
-                          : 'bg-white dark:bg-[#0F172A] text-[#334155] dark:text-slate-300 border border-[#E5E7EB] dark:border-slate-700 hover:border-[#0284C7]'
-                      }`}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${active
+                        ? 'bg-[#0284C7] text-white shadow-sm'
+                        : 'bg-white dark:bg-[#0F172A] text-[#334155] dark:text-slate-300 border border-[#E5E7EB] dark:border-slate-700 hover:border-[#0284C7]'
+                        }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
                       <span>{opt.label}</span>

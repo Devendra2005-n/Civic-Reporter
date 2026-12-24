@@ -471,15 +471,16 @@ const AboutUs = () => {
       {/* Meet the Team */}
       <section id="team" className="relative overflow-hidden bg-[#0F172A] text-white py-16 sm:py-20 mb-14 sm:mb-16 scroll-mt-16">
         <div className="pointer-events-none absolute top-0 left-1/4 w-96 h-96 rounded-full bg-[#0284C7]/15 blur-3xl" />
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-white">Meet Our Team</h2>
             <p className="mt-2 text-sm sm:text-base text-slate-300">
               Click any card to view full details about the developers behind Civic Reporter.
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
-            {teamMembers.map((member, idx) => (
+          {/* Row 1: First 3 Team Members */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-7 mb-7">
+            {teamMembers.slice(0, 3).map((member, idx) => (
               <motion.button
                 key={member.name}
                 type="button"
@@ -491,11 +492,62 @@ const AboutUs = () => {
                 whileHover={{ y: -5 }}
                 className="group text-left bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 overflow-hidden shadow-lg hover:border-[#38BDF8]/60 hover:bg-white/10 transition-all flex flex-col cursor-pointer"
               >
-                <div className="relative w-full aspect-[4/3] bg-slate-800 overflow-hidden flex items-center justify-center">
+                <div className="relative w-full h-80 sm:h-96 bg-slate-800 overflow-hidden flex items-center justify-center">
                   <img
                     src={member.image}
                     alt={member.name}
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.nextElementSibling.style.display = 'flex';
+                    }}
+                  />
+                  <span
+                    style={{ display: 'none' }}
+                    className="w-full h-full items-center justify-center text-4xl font-bold text-[#7DD3FC] bg-slate-800"
+                  >
+                    {member.initials}
+                  </span>
+                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end p-3">
+                    <span className="text-[11px] font-semibold text-white bg-black/50 backdrop-blur-xs px-2.5 py-1 rounded-full">
+                      View profile
+                    </span>
+                  </div>
+                </div>
+                <div className="p-6 text-center flex-1 flex flex-col w-full">
+                  <h3 className="text-lg font-bold text-white leading-snug">
+                    {member.name}
+                  </h3>
+                  <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-[#38BDF8]">
+                    {member.role}
+                  </p>
+                  <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+                    {member.bio}
+                  </p>
+                </div>
+              </motion.button>
+            ))}
+          </div>
+
+          {/* Row 2: Remaining Team Members Centered */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-7 max-w-4xl mx-auto">
+            {teamMembers.slice(3).map((member, idx) => (
+              <motion.button
+                key={member.name}
+                type="button"
+                onClick={() => setSelectedMember(member)}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.35, delay: idx * 0.05 }}
+                whileHover={{ y: -5 }}
+                className="group text-left bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 overflow-hidden shadow-lg hover:border-[#38BDF8]/60 hover:bg-white/10 transition-all flex flex-col cursor-pointer"
+              >
+                <div className="relative w-full h-80 sm:h-96 bg-slate-800 overflow-hidden flex items-center justify-center">
+                  <img
+                    src={member.image}
+                    alt={member.name}
+                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                     onError={(e) => {
                       e.currentTarget.style.display = 'none';
                       e.currentTarget.nextElementSibling.style.display = 'flex';
